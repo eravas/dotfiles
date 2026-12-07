@@ -34,7 +34,7 @@ depends=(
   rofi cliphist wl-clipboard pcmanfm-qt qt6ct grim slurp flameshot
   waybar                        # crash-fallback bar only (started via shellf.service OnFailure=, never enabled at login)
   # fonts (kitty, the fontconfig fallback) and icons
-  ttf-jetbrains-mono noto-fonts adwaita-icon-theme
+  ttf-jetbrains-mono noto-fonts papirus-icon-theme adwaita-icon-theme
   # install.sh links the configs with it
   stow
 )

@@ -119,14 +119,15 @@ require("lazy").setup({
   -- Modern syntax highlighting
   {
     "nvim-treesitter/nvim-treesitter",
+    lazy = false,
     build = ":TSUpdate",
-    opts = {
-      ensure_installed = { "lua", "vim", "vimdoc", "javascript", "json", "bash", "markdown", "qmljs", "css", "html" },
-      highlight = { enable = true },
-      indent = { enable = true },
-    },
-    config = function(_, opts)
-      require("nvim-treesitter.configs").setup(opts)
+    config = function()
+      local ts = require("nvim-treesitter")
+      ts.setup()
+      ts.install({"c", "cpp", "python", "toml", "yaml", "java", "rust", "lua", "vim", "vimdoc", "javascript", "json", "bash", "markdown", "qmljs", "css", "html"})
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function() pcall(vim.treesitter.start) end,
+      })
     end,
   },
 })

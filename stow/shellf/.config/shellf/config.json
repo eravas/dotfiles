@@ -155,7 +155,7 @@
     // $XDG_CONFIG_HOME/shellf/wallpapers (~/.config/shellf/wallpapers). A leading ~ is your
     // home. Changes are picked up as they happen; the first image by name is the default.
     // Allowed: a folder ("" = the default).
-    "dir": "",
+    "dir": "~/.config/wallpapers",
     // awww's transition when switching (its --transition-type). Allowed: "none", "simple",
     // "fade", "left", "right", "top", "bottom", "wipe", "wave", "grow", "center", "any",
     // "outer" or "random".

@@ -123,7 +123,7 @@ local _active_border = (_ok_col and type(_shellf_colors) == "table" and _shellf_
 hl.config({
     general = {
         gaps_in  = 3,
-        gaps_out = 6,
+        gaps_out = 4,
 
         border_size = 0,
 
