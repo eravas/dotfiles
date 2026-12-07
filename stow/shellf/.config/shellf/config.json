@@ -113,7 +113,7 @@
   "apps": {
     // An argv prefix that runs the rest as a command: ["kitty"], ["foot"], ["alacritty",
     // "-e"]. nmtui and bluetoothctl run in it. Allowed: a command (list of strings).
-    "terminal": ["kitty"]
+    "terminal": ["footclient"]
   },
 
   // The notification server (org.freedesktop.Notifications).

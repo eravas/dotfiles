@@ -325,6 +325,8 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 -- Notifications (shellf built-in notification popover)
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("timeout 1 shellf ipc call shellf popover notifications ''"))
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("timeout 1 shellf ipc call shellf bar focus"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("timeout 1 shellf ipc call shellf bar toggle"))
 -- Keybind cheat sheet
 hl.bind(mainMod .. " + SLASH", hl.dsp.exec_cmd("timeout 1 shellf ipc call shellf cheatsheet"))
 
