@@ -1,0 +1,3 @@
+[submodule "shellf"]
+	path = shellf
+	url = https://github.com/eravas/shellf.git
