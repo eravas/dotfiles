@@ -15,7 +15,7 @@
   // The bar: one per screen, on the left, right, top, or bottom edge.
   "bar": {
     // The screen edge the bar sits on. Allowed: "left", "right", "top", or "bottom".
-    "edge": "top",
+    "edge": "bottom",
     // The bar's width (left/right) or height (top/bottom); 0 uses the token default for the
     // edge. Allowed: 0 or 8–400 (px).
     "thickness": 0,

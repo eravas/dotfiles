@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Yazi (Foot)
+Comment=Terminal file manager in Foot
+Exec=footclient yazi %U
+Icon=utilities-terminal
+Type=Application
+Terminal=false
+MimeType=inode/directory;
+Categories=System;FileManager;

@@ -45,7 +45,7 @@ end
 
 -- Set programs that you use
 local terminal    = "kitty"
-local fileManager = "pcmanfm-qt"
+local fileManager = "footclient yazi"
 local menu = "rofi -show drun"
 
 
@@ -122,10 +122,10 @@ local _active_border = (_ok_col and type(_shellf_colors) == "table" and _shellf_
 
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 5,
+        gaps_in  = 3,
+        gaps_out = 6,
 
-        border_size = 2,
+        border_size = 0,
 
         col = {
             active_border   = _active_border,
@@ -142,12 +142,12 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 5,
+        rounding       = 3,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
         active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+        inactive_opacity = 0.88,
 
         shadow = {
             enabled      = true,
@@ -309,8 +309,9 @@ local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("pcmanfm-qt"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("rofi -show combi"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu -p 'clip' | cliphist decode | wl-copy"))
 -- Lock through logind, so SUPER+L, idle and lid close all run swayidle's one lock command.
