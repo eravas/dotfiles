@@ -141,6 +141,33 @@ require("lazy").setup({
       })
     end,
   },
+  -- Distraction-free centered writing mode (<Space>z)
+  {
+    "folke/zen-mode.nvim",
+    cmd = "ZenMode",
+    keys = {
+      { "<leader>z", "<cmd>ZenMode<CR>", desc = "Toggle Zen Mode" },
+    },
+    opts = {
+      window = {
+        width = 85,
+        options = {
+          number = false,
+          relativenumber = false,
+          signcolumn = "no",
+          cursorline = false,
+        },
+      },
+      plugins = {
+        options = {
+          enabled = true,
+          ruler = false,
+          showcmd = false,
+          laststatus = 0, -- hides lualine while writing
+        },
+      },
+    },
+  },
 
   -- Sidebar file explorer (VS Code / Obsidian style)
   {
@@ -326,3 +353,15 @@ vim.api.nvim_create_autocmd("FileType", {
     end
   end,
 })
+
+-- Prose-friendly wrapping and spellcheck for Markdown / Obsidian notes
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown" },
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.spell = true
+    vim.opt_local.spelllang = "en_ca"
+  end,
+})
+vim.keymap.set("n", "<leader>us", "<cmd>setlocal spell!<CR>", { desc = "Toggle spellcheck" })
