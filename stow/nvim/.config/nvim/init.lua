@@ -270,4 +270,59 @@ require("lazy").setup({
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
     opts = {},
   },
+
+-- Custom startup splash screen
+  {
+    "goolord/alpha-nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      local alpha = require("alpha")
+      local dashboard = require("alpha.themes.dashboard")
+
+      -- Replace this with any ASCII art you like
+      dashboard.section.header.val = {
+        "                                                     ",
+        "  ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗ ",
+        "  ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║ ",
+        "  ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║ ",
+        "  ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║ ",
+        "  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║ ",
+        "  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝ ",
+        "                                                     ",
+      }
+
+      -- Quick-action buttons wired to your existing Telescope & NvimTree setup
+      dashboard.section.buttons.val = {
+        dashboard.button("f", "  Find file", "<cmd>Telescope find_files<CR>"),
+        dashboard.button("g", "  Live grep", "<cmd>Telescope live_grep<CR>"),
+        dashboard.button("r", "  Recent files", "<cmd>Telescope oldfiles<CR>"),
+        dashboard.button("e", "  File tree", "<cmd>NvimTreeToggle<CR>"),
+        dashboard.button("c", "  Edit init.lua", "<cmd>e $MYVIMRC<CR>"),
+        dashboard.button("q", "  Quit", "<cmd>qa<CR>"),
+      }
+
+      alpha.setup(dashboard.opts)
+    end,
+  },
+})
+
+-- Remind if a CMake project is missing compile_commands.json
+local warned_roots = {}
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "c", "cpp" },
+  callback = function(ev)
+    local root = vim.fs.root(ev.buf, "CMakeLists.txt")
+    if not root or warned_roots[root] then return end
+
+    local has_db = vim.uv.fs_stat(root .. "/compile_commands.json")
+      or vim.uv.fs_stat(root .. "/build/compile_commands.json")
+
+    if not has_db then
+      warned_roots[root] = true
+      vim.notify(
+        "Missing compile_commands.json — run `cmake -B build` for clangd",
+        vim.log.levels.WARN
+      )
+    end
+  end,
 })

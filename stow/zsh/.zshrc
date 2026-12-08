@@ -2,6 +2,8 @@
 export EDITOR="nvim"
 export VISUAL="nvim"
 
+export CMAKE_EXPORT_COMPILE_COMMANDS=ON
+
 # History
 mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
 HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
