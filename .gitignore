@@ -1,2 +1,7 @@
 *.pkg.tar*
 .DS_Store
+.ssh/
+id_ed25519
+id_rsa
+*.pem
+*.key
