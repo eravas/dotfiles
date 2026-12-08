@@ -3,10 +3,9 @@
 What the desktop needs outside `$HOME`: system services that packages install without enabling,
 plus `/etc/greetd/config.toml` for the Quickshell greeter (`greeter.qml`).
 
-`install.sh --apply` runs each **apply** command after a prompt, unless **check** says it's
-already done; `install.sh --remove --apply` runs each **undo** after a prompt, but only for
-items the install itself applied (it records them). The table below is what the script reads:
-one item per line, fields separated by ` | `: id, check, apply, undo, why.
+`install.sh --apply` enables each allowlisted unit after a prompt, unless it's already
+enabled; `install.sh --remove --apply` disables only the units the install itself applied
+(recorded in `install.log`). The table below documents the allowlist hardcoded in `install.sh`.
 
 ```system-items
 greetd | systemctl is-enabled --quiet greetd.service | sudo systemctl enable greetd.service | sudo systemctl disable greetd.service | the login manager (runs cage + shellf's Quickshell greeter on tty1; starts Hyprland and MangoWC sessions)
@@ -28,7 +27,7 @@ Notes:
   - **Keep `-s` on `cage`**: enables VT switching (`Ctrl+Alt+F2`, `F3`, …) so a rescue TTY is
     always reachable if the greeter or compositor misbehaves.
   - **Broken / disabled internal laptop display**: add `-m last` to `cage` (`command = "cage -s -m last -- qs -p /usr/share/shellf/greeter.qml"`) so `cage` renders on the active external monitor, and optionally disable the broken connector at boot via kernel parameter `video=eDP-1:d`.
-  - **Dark scheme default**: prefix the command with `env SHELLF_GREETER_SCHEME=dark` (`command = "cage -s -- env SHELLF_GREETER_SCHEME=dark qs -p /usr/share/shellf/greeter.qml"`).
+  - **Wallpaper & theme sync**: `greeter.qml` automatically reads `/var/cache/shellf-greeter/wallpaper.png` and `/var/cache/shellf-greeter/theme` (defaulting to `light` if absent). `install.sh --apply` primes both immediately, and `sync-lock-bg.sh` / `sync-theme.sh` keep them updated whenever you switch wallpaper or theme. Prefix with `env SHELLF_GREETER_SCHEME=dark` or `SHELLF_GREETER_BG=...` only if you want to override the synced values.
   - **`greetd.service`** is enabled without `--now`: starting it from inside a running graphical
     session would tear down the session. It takes effect at the next boot.
 - **Safe testing checklist before switching from `ly` to `greetd`**:

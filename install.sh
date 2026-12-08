@@ -42,14 +42,6 @@ SYSTEM_MD=$REPO/system/system.md
 USER_UNITS=$REPO/system/user-units.txt
 CONFLICTING_UNITS=(hyprpolkitagent.service)
 
-if [ $DEV = 0 ] && [ "$MODE" = install ] && [ ! -f "$SHELLF_REPO/shell.qml" ]; then
-    if [ -d "$REPO/.git" ] && [ -f "$REPO/.gitmodules" ]; then
-        act "initialize shellf submodule" git -C "$REPO" submodule update --init --recursive
-    else
-        die "shellf submodule not found at $SHELLF_REPO (run: git submodule update --init --recursive)"
-    fi
-fi
-
 STATE_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/shellf-install
 LOG=$STATE_DIR/install.log
 STAMP=$(date +%Y%m%d-%H%M%S)
@@ -80,13 +72,20 @@ act() {
 ask() {
     if [ $APPLY = 0 ]; then say "      (would ask: $1 [y/N])"; return 0; fi
     local r
-    if [ -n "${SHELLF_INSTALL_ANSWER:-}" ]; then r=$SHELLF_INSTALL_ANSWER; say "      $1 [y/N] $r (SHELLF_INSTALL_ANSWER)"   # tests only
-    else read -r -p "      $1 [y/N] " r </dev/tty || return 1; fi
+    read -r -p "      $1 [y/N] " r </dev/tty || return 1
     [ "$r" = y ] || [ "$r" = Y ]
 }
 record() { [ $APPLY = 1 ] || return 0; mkdir -p "$STATE_DIR" && printf '%s\t%s\n' "$STAMP" "$(IFS=$'\t'; echo "$*")" >> "$LOG"; }
 logged() { [ -f "$LOG" ] && cut -f2- "$LOG" | grep -E "^$1"$'\t' ; }   # lines of one kind, without the date
 die() { say "error $*" >&2; exit 1; }
+
+if [ $DEV = 0 ] && [ "$MODE" = install ] && [ ! -f "$SHELLF_REPO/shell.qml" ]; then
+    if [ -d "$REPO/.git" ] && [ -f "$REPO/.gitmodules" ]; then
+        act "initialize shellf submodule" git -C "$REPO" submodule update --init --recursive
+    else
+        die "shellf submodule not found at $SHELLF_REPO (run: git submodule update --init --recursive)"
+    fi
+fi
 
 pkgrel_of() {
     local pb="$SHELLF_REPO/dist/arch/PKGBUILD"
@@ -95,8 +94,22 @@ pkgrel_of() {
 }
 pkgver_of() { local r="$SHELLF_REPO"; [ "${1:-shellf}" = shellf-session ] && r="$REPO"; printf 'r%s.%s-%s' "$(git -C "$r" rev-list --count HEAD)" "$(git -C "$r" rev-parse --short=7 HEAD)" "$(pkgrel_of "${1:-shellf}")"; }
 installed_ver() { pacman -Q "$1" 2>/dev/null | awk '{print $2}'; }
-# shellcheck disable=SC1091,SC2154  # depends= comes from the PKGBUILD
-session_depends() { ( source "$PKGS_DIR/PKGBUILD" >/dev/null 2>&1; printf '%s\n' "${depends[@]}" ); }
+# Parse depends=(...) statically so dry runs never execute shell code from PKGBUILD.
+session_depends() {
+    awk '
+        /^[[:space:]]*depends=\(/ { in_dep = 1; sub(/^[[:space:]]*depends=\(/, "") }
+        in_dep {
+            sub(/#.*/, "")
+            if (index($0, ")")) { sub(/\).*/, ""); done = 1 }
+            n = split($0, a, /[[:space:]]+/)
+            for (i = 1; i <= n; i++) {
+                gsub(/^["'\'']|["'\'']$/, "", a[i])
+                if (a[i] != "") print a[i]
+            }
+            if (done) exit
+        }
+    ' "$PKGS_DIR/PKGBUILD"
+}
 aur_entries() { grep -vE '^\s*(#|$)' "$AURLIST"; }   # "name  note"
 # Stow package directories: session/config always, session/dev with --dev (install), both
 # when removing (a dev shim is unlinked whichever way it was installed).
@@ -148,9 +161,19 @@ units() {
       done < <(find "$CONFIG"/*/.config/systemd/user -maxdepth 1 -name '*.service' 2>/dev/null | sort)
       grep -vE '^\s*(#|$)' "$USER_UNITS" | awk '{print $1}'; } | awk '!seen[$0]++'
 }
-# shellcheck disable=SC2016  # the backticks are literal: the fenced block in system.md
-system_items() { sed -n '/^```system-items$/,/^```$/p' "$SYSTEM_MD" | sed '1d;$d'; }
-field() { awk -F ' \\| ' -v n="$2" '{print $n}' <<<"$1"; }
+# Hardcoded allowlist of system units (id|unit|now|why); never execute shell strings from system.md.
+SYSTEM_UNIT_SPECS=(
+    "greetd|greetd.service|0|the login manager (runs cage + shellf's Quickshell greeter on tty1; starts Hyprland and MangoWC sessions)"
+    "networkmanager|NetworkManager.service|1|networking; shellf's network item and the nmtui hand-off talk to it"
+    "bluetooth|bluetooth.service|1|BlueZ; shellf's Bluetooth item talks to it"
+    "power-profiles|power-profiles-daemon.service|1|the power profile in shellf's battery popover (starts at boot)"
+)
+path_under_home() {
+    local p=$1 home_real p_real
+    home_real=$(realpath -m -- "$HOME" 2>/dev/null) || return 1
+    p_real=$(realpath -m -- "$p" 2>/dev/null) || return 1
+    case "$p_real" in "$home_real"/*) return 0 ;; *) return 1 ;; esac
+}
 
 DEVTAG=; [ $DEV = 1 ] && DEVTAG=" --dev"
 if [ $APPLY = 1 ]; then say "shellf install.sh: $MODE$DEVTAG (applying changes)"
@@ -186,18 +209,14 @@ do_install() {
         say "      (no yay? git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si)"
         [ ${#absent[@]} = 0 ] || note "AUR packages not installed: ${absent[*]}; what needs them stays missing (their configs are still linked)"
     else
-        if command -v yay >/dev/null; then inplace "yay installed"
+        if [ ${#absent[@]} -eq 0 ]; then
+            inplace "every AUR package in aur.txt is installed"
+        elif ! command -v yay >/dev/null; then
+            die "yay is not installed; install and inspect yay manually before running --with-aur (refusing unpinned AUR clone+makepkg)"
         else
-            local t=${TMPDIR:-/tmp}/shellf-yay-dry
-            if [ $APPLY = 1 ]; then
-                t=$(mktemp -d "${TMPDIR:-/tmp}/shellf-yay.XXXXXX") || die "mktemp failed"
-                TMP_CLEANUP+=("$t")
-            fi
-            act "install yay from the AUR (git clone + makepkg -si, as its README says)" \
-                sh -c 'git clone https://aur.archlinux.org/yay.git "$1" && (cd "$1" && makepkg -si)' sh "$t" || die "yay failed to install"
+            inplace "yay installed"
+            act "install from the AUR: ${absent[*]}" yay -S --needed "${absent[@]}" || die "yay failed"
         fi
-        if [ ${#absent[@]} -gt 0 ]; then act "install from the AUR: ${absent[*]}" yay -S --needed "${absent[@]}" || die "yay failed"
-        else inplace "every AUR package in aur.txt is installed"; fi
     fi
 
     section "3. shellf and shellf-session (built from HEAD, installed with pacman)"
@@ -209,7 +228,7 @@ do_install() {
         if [ "$have" = "$want" ]; then inplace "$p $have installed (HEAD)"
         else build+=("$p"); say "      $p: ${have:-not installed}; HEAD is $want"; fi
     done
-    local deps=(); mapfile -t deps < <(session_depends | grep -vx shellf | xargs pacman -T)
+    local deps=(); mapfile -t deps < <(session_depends | grep -vx shellf | xargs -r -d '\n' pacman -T)
     if [ ${#deps[@]} -gt 0 ]; then say "      pacman will also install from the repositories: ${deps[*]}"
     else inplace "every repository package shellf-session depends on is installed"; fi
     if [ ${#build[@]} -gt 0 ]; then
@@ -325,14 +344,64 @@ do_stow() {
     fi
 }
 
-prime_greeter_wallpaper() {
+prime_greeter_cache() {
     local greeter_dir=/var/cache/shellf-greeter
     local greeter_bg=$greeter_dir/wallpaper.png
+    local greeter_theme=$greeter_dir/theme
     local cache_bg=${XDG_CACHE_HOME:-$HOME/.cache}/shellf/lock-wallpaper.png
-    local state_json=${XDG_STATE_HOME:-$HOME/.local/state}/shellf/wallpaper.json
+    local state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/shellf
+    local state_json=$state_dir/wallpaper.json
+    local theme_json=$state_dir/theme.json
     local cfg_json=${XDG_CONFIG_HOME:-$HOME/.config}/shellf/config.json
+    local me grp
+    me=$(id -un)
+    grp=$(id -gn)
 
-    # Resolve wallpaper directory (config wallpaper.dir -> ~/.config/shellf/wallpapers -> ~/.config/wallpapers)
+    # Refuse symlinked cache directory; ensure real directory owned by the invoking user.
+    if [ -L "$greeter_dir" ]; then
+        note "refusing to use symlinked greeter cache directory $greeter_dir"
+        return 0
+    fi
+    if [ ! -d "$greeter_dir" ] || [ ! -O "$greeter_dir" ] || [ ! -w "$greeter_dir" ]; then
+        act "prepare greeter cache $greeter_dir" \
+            sudo install -d -m 0755 -o "$me" -g "$grp" "$greeter_dir" || return 0
+    fi
+
+    # 1. Prime greeter theme (theme.json -> config.json appearance.scheme -> light).
+    local scheme="light"
+    if command -v python3 >/dev/null 2>&1; then
+        scheme=$(python3 -c '
+import json, sys
+def load(p):
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+s = load(sys.argv[1]).get("scheme", "")
+if s not in ("light", "dark"):
+    s = load(sys.argv[2]).get("appearance", {}).get("scheme", "")
+print(s if s in ("light", "dark") else "light")
+' "$theme_json" "$cfg_json" 2>/dev/null)
+    fi
+    case "$scheme" in light|dark) ;; *) scheme="light" ;; esac
+    if [ -d "$greeter_dir" ] && [ ! -L "$greeter_dir" ] && [ -O "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
+        if [ -r "$greeter_theme" ] && [ "$(tr -d '\r\n' < "$greeter_theme" 2>/dev/null || true)" = "$scheme" ]; then
+            inplace "greeter theme already up to date ($scheme)"
+        else
+            act "prime greeter theme ($scheme) at $greeter_theme" sh -c '
+                tmp=$(mktemp "$1/.theme.XXXXXX") || exit 1
+                if printf "%s\n" "$2" > "$tmp" && chmod 644 "$tmp" && mv -f -- "$tmp" "$3"; then
+                    exit 0
+                fi
+                rm -f -- "$tmp"; exit 1
+            ' sh "$greeter_dir" "$scheme" "$greeter_theme" || true
+        fi
+    elif [ $APPLY = 0 ]; then
+        act "prime greeter theme ($scheme) at $greeter_theme" true
+    fi
+
+    # 2. Prime greeter wallpaper (config wallpaper.dir -> ~/.config/shellf/wallpapers -> ~/.config/wallpapers).
     local wp_dir=""
     if [ -r "$cfg_json" ] && command -v python3 >/dev/null 2>&1; then
         wp_dir=$(python3 -c '
@@ -352,18 +421,28 @@ except Exception:
         fi
     fi
 
-    # Pick saved selection if valid, otherwise first image sorted by name (matches WallpaperModel.qml)
-    local chosen=""
-    if [ -r "$state_json" ] && command -v python3 >/dev/null 2>&1; then
-        local saved
+    # Pick saved selection only if it is a plain basename inside wp_dir; else first image sorted by name.
+    local chosen="" wp_real=""
+    [ -d "$wp_dir" ] && wp_real=$(realpath -- "$wp_dir" 2>/dev/null || true)
+    if [ -n "$wp_real" ] && [ -r "$state_json" ] && command -v python3 >/dev/null 2>&1; then
+        local saved cand_real
         saved=$(python3 -c '
 import json, sys
 try:
-    print(json.load(open(sys.argv[1])).get("current", ""))
+    v = json.load(open(sys.argv[1])).get("current", "")
+    print(v if isinstance(v, str) else "")
 except Exception:
     pass
 ' "$state_json" 2>/dev/null)
-        [ -n "$saved" ] && [ -f "$wp_dir/$saved" ] && chosen="$wp_dir/$saved"
+        case "$saved" in
+            ""|.|..|*/*) saved="" ;;
+        esac
+        if [ -n "$saved" ] && [ -f "$wp_dir/$saved" ]; then
+            cand_real=$(realpath -- "$wp_dir/$saved" 2>/dev/null || true)
+            case "$cand_real" in
+                "$wp_real"/*) chosen="$cand_real" ;;
+            esac
+        fi
     fi
     if [ -z "$chosen" ] && [ -d "$wp_dir" ]; then
         chosen=$(find "$wp_dir" -maxdepth 1 -type f \
@@ -379,7 +458,7 @@ except Exception:
     local sync_script="" cand
     for cand in /usr/share/shellf/model/lib/sync-lock-bg.sh \
                 "$HOME/src/shellf/model/lib/sync-lock-bg.sh" \
-                "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shellf/model/lib/sync-lock-bg.sh"; do
+                "$SHELLF_REPO/model/lib/sync-lock-bg.sh"; do
         [ -r "$cand" ] && sync_script="$cand" && break
     done
 
@@ -390,37 +469,37 @@ except Exception:
         act "render blurred lock/greeter wallpaper from $(basename "$chosen")" \
             ffmpeg -nostdin -v error -y -i "$chosen" -vf 'scale=min(1920\,iw):-2,gblur=sigma=8' -frames:v 1 "$cache_bg" || true
     fi
-    # Ensure /var/cache/shellf-greeter exists and is user-writable (so both install.sh and runtime sync-lock-bg.sh can update it)
-    if [ ! -d "$greeter_dir" ] || [ ! -w "$greeter_dir" ]; then
-        act "prepare greeter wallpaper cache $greeter_dir" \
-            sudo install -d -m 0755 -o "${USER:-$(id -un)}" -g "$(id -gn)" "$greeter_dir"
-    fi
-    # Ensure /var/cache/shellf-greeter/wallpaper.png is populated even if cache_bg existed before greeter_dir
-    if [ -r "$cache_bg" ] && [ -d "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
+    if [ -r "$cache_bg" ] && [ -d "$greeter_dir" ] && [ ! -L "$greeter_dir" ] && [ -O "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
         if [ -r "$greeter_bg" ] && cmp -s "$cache_bg" "$greeter_bg"; then
             inplace "greeter wallpaper already up to date ($greeter_bg)"
         else
             act "preload greeter wallpaper at $greeter_bg" sh -c '
-                cp -f -- "$1" "$2.tmp" && chmod 644 "$2.tmp" && mv -f -- "$2.tmp" "$2"
-            ' _ "$cache_bg" "$greeter_bg"
+                tmp=$(mktemp "$1/.wallpaper.XXXXXX") || exit 1
+                if cp -f -- "$2" "$tmp" && chmod 644 "$tmp" && mv -f -- "$tmp" "$3"; then
+                    exit 0
+                fi
+                rm -f -- "$tmp"; exit 1
+            ' sh "$greeter_dir" "$cache_bg" "$greeter_bg" || true
         fi
     fi
 }
 
 do_system() {
-    section "5. system-level setup (session/system.md)"
-    local item id check apply why
-    while IFS= read -r item; do
-        id=$(field "$item" 1); check=$(field "$item" 2); apply=$(field "$item" 3); why=$(field "$item" 5)
-        if sh -c "$check" 2>/dev/null; then inplace "system: $id ($why)"; continue; fi
+    section "5. system-level setup (allowlisted systemd units)"
+    local spec id unit now why
+    for spec in "${SYSTEM_UNIT_SPECS[@]}"; do
+        IFS='|' read -r id unit now why <<<"$spec"
+        if systemctl is-enabled --quiet "$unit" 2>/dev/null; then inplace "system: $id ($why)"; continue; fi
         say "      system: $id — $why"
-        if ask "run: $apply ?"; then
-            if act "system: $id" sh -c "$apply"; then record system "$id"
-            else note "system: $id failed ($apply)"; fi
+        local cmd=(sudo systemctl enable)
+        [ "$now" = 1 ] && cmd+=(--now)
+        cmd+=("$unit")
+        if ask "run: ${cmd[*]} ?"; then
+            if act "system: $id" "${cmd[@]}"; then record system "$id"
+            else note "system: $id failed (${cmd[*]})"; fi
         else note "system: $id skipped (you said no)"; fi
-    done < <(system_items)
-    prime_greeter_wallpaper
-
+    done
+    prime_greeter_cache
 }
 
 do_units() {
@@ -503,6 +582,9 @@ do_remove() {
     done < <(stow_pkgs "$dir"); done < <(stow_dirs)
     local target backup
     while IFS=$'\t' read -r _ target backup; do
+        if ! path_under_home "$target" || ! path_under_home "$backup" || [[ "$(basename "$backup")" != *.pre-shellf-* ]]; then
+            note "skipping unsafe backup log entry ($target <- $backup)"; continue
+        fi
         if [ ! -e "$backup" ] && [ ! -L "$backup" ]; then note "backup $backup is gone: $target not restored"; continue; fi
         if { [ -e "$target" ] || [ -L "$target" ]; } && ! ours_link "$target"; then
             # Something new is there (not our link): keep both.
@@ -513,19 +595,27 @@ do_remove() {
     # Folders install.sh created (the wallpapers): removed only when empty; images are yours.
     local d
     while IFS=$'\t' read -r _ d; do
+        if ! path_under_home "$d"; then note "skipping unsafe dir log entry ($d)"; continue; fi
         [ -d "$d" ] || continue
         if [ -z "$(ls -A -- "$d" 2>/dev/null)" ]; then act "remove the empty folder $d" rmdir -- "$d" || remove_err=1
         else note "kept $d: it has files (yours)"; fi
     done < <(logged dir | tac)
 
     section "3. system-level setup (only what install.sh applied)"
-    local id item undo n=0
+    local id spec sid unit now why n=0
     for id in $(logged system | cut -f2 | tac | awk '!seen[$0]++'); do
         n=1
-        item=$(system_items | awk -F ' \\| ' -v id="$id" '$1 == id')
-        [ -n "$item" ] || { note "system: $id was applied but isn't in system.md any more: undo it by hand"; continue; }
-        undo=$(field "$item" 4)
-        if ask "undo system: $id with: $undo ?"; then act "undo system: $id" sh -c "$undo" || remove_err=1
+        unit=""; now=0
+        for spec in "${SYSTEM_UNIT_SPECS[@]}"; do
+            IFS='|' read -r sid unit now why <<<"$spec"
+            [ "$sid" = "$id" ] && break
+            unit=""
+        done
+        [ -n "$unit" ] || { note "system: $id is not in install.sh's allowlist: undo it by hand"; continue; }
+        local cmd=(sudo systemctl disable)
+        [ "$now" = 1 ] && cmd+=(--now)
+        cmd+=("$unit")
+        if ask "undo system: $id with: ${cmd[*]} ?"; then act "undo system: $id" "${cmd[@]}" || remove_err=1
         else note "system: $id kept (you said no)"; fi
     done
     [ $n = 1 ] || inplace "no system-level change recorded"

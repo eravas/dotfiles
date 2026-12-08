@@ -1,4 +1,4 @@
 timeout 300 'loginctl lock-session'
 timeout 600 'systemctl suspend'
-lock 'pidof hyprlock || hyprlock --immediate-render --no-fade-in'
-before-sleep 'pidof hyprlock || hyprlock --immediate-render --no-fade-in & sleep 0.4; loginctl lock-session'
+lock 'shellf lock || ~/.config/swaylock/lock.sh'
+before-sleep 'shellf lock || ~/.config/swaylock/lock.sh'
