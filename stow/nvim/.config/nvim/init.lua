@@ -1,11 +1,14 @@
 -- Lean Neovim setup: line numbers, buffer tabs, bottom status bar, live keybind cheatsheet,
--- fuzzy finder, and treesitter via lazy.nvim.
+-- fuzzy finder, file tree, hex colorizer, LSP/DAP, Obsidian Markdown, and treesitter via lazy.nvim.
 
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
 
 -- Core editor options
 local o = vim.opt
+o.showmode = false -- lualine already shows the current mode
 o.number = true
 o.relativenumber = true
 o.mouse = "a"
@@ -62,10 +65,13 @@ require("lazy").setup({
     opts = {
       options = {
         mode = "buffers",
-        diagnostics = false,
+        diagnostics = "nvim_lsp",
         show_buffer_close_icons = true,
         show_close_icon = false,
         separator_style = "thin",
+        offsets = {
+          { filetype = "NvimTree", text = "Explorer", highlight = "Directory", separator = true },
+        },
       },
     },
   },
@@ -93,6 +99,8 @@ require("lazy").setup({
         { "<leader>f", group = "Find (files / grep / buffers)" },
         { "<leader>b", group = "Buffers (open files)" },
         { "<leader>t", group = "Tabs" },
+        { "<leader>c", group = "Code / LSP" },
+        { "<leader>d", group = "Debug (DAP)" },
       },
     },
     keys = {
@@ -124,10 +132,142 @@ require("lazy").setup({
     config = function()
       local ts = require("nvim-treesitter")
       ts.setup()
-      ts.install({"c", "cpp", "python", "toml", "yaml", "java", "rust", "lua", "vim", "vimdoc", "javascript", "json", "bash", "markdown", "qmljs", "css", "html"})
+      ts.install({
+        "c", "cpp", "python", "toml", "yaml", "java", "rust", "lua", "vim", "vimdoc",
+        "javascript", "json", "bash", "markdown", "markdown_inline", "qmljs", "css", "html",
+      })
       vim.api.nvim_create_autocmd("FileType", {
         callback = function() pcall(vim.treesitter.start) end,
       })
     end,
+  },
+
+  -- Sidebar file explorer (VS Code / Obsidian style)
+  {
+    "nvim-tree/nvim-tree.lua",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      require("nvim-tree").setup({
+        view = { width = 30 },
+        renderer = { group_empty = true },
+        filters = { dotfiles = false },
+      })
+      vim.keymap.set("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle file tree" })
+    end,
+  },
+
+  -- Live hex / RGB / HSL color highlighting
+  {
+    "brenoprata10/nvim-highlight-colors",
+    opts = {
+      render = "background",
+      enable_hex = true,
+      enable_short_hex = true,
+      enable_rgb = true,
+      enable_hsl = true,
+    },
+  },
+
+  -- Fast autocompletion (LSP symbols + Obsidian [[wikilinks]])
+  {
+    "saghen/blink.cmp",
+    version = "1.*",
+    opts = {
+      keymap = { preset = "default" }, -- Ctrl+y accept, Ctrl+n/p navigate
+      sources = { default = { "lsp", "path", "buffer" } },
+    },
+  },
+
+  -- LSP servers (RP2350 C/C++, Python, Java, Obsidian Markdown)
+  {
+    "neovim/nvim-lspconfig",
+    dependencies = {
+      "williamboman/mason.nvim",
+      "williamboman/mason-lspconfig.nvim",
+      "saghen/blink.cmp",
+    },
+    config = function()
+      require("mason").setup()
+      require("mason-lspconfig").setup({
+        ensure_installed = { "clangd", "basedpyright", "ruff", "jdtls", "markdown_oxide" },
+      })
+
+      local capabilities = require("blink.cmp").get_lsp_capabilities()
+
+      vim.lsp.config("clangd", {
+        capabilities = capabilities,
+        cmd = { "clangd", "--background-index", "--query-driver=/usr/bin/arm-none-eabi-*" },
+      })
+
+      vim.lsp.config("markdown_oxide", {
+        capabilities = vim.tbl_deep_extend("force", capabilities, {
+          workspace = { didChangeWatchedFiles = { dynamicRegistration = true } },
+        }),
+      })
+
+      for _, server in ipairs({ "basedpyright", "ruff", "jdtls" }) do
+        vim.lsp.config(server, { capabilities = capabilities })
+      end
+
+      vim.lsp.enable({ "clangd", "basedpyright", "ruff", "jdtls", "markdown_oxide" })
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        callback = function(ev)
+          local opts = { buffer = ev.buf }
+          vim.keymap.set("n", "gd", vim.lsp.buf.definition, vim.tbl_extend("force", opts, { desc = "Go to definition / wikilink" }))
+          vim.keymap.set("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", opts, { desc = "Find references / backlinks" }))
+          vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "Hover docs / preview" }))
+          vim.keymap.set("n", "<leader>cr", vim.lsp.buf.rename, vim.tbl_extend("force", opts, { desc = "Rename symbol / note" }))
+          vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", opts, { desc = "Code action" }))
+        end,
+      })
+    end,
+  },
+
+  -- RP2350 Debugger (OpenOCD + gdb)
+  {
+    "mfussenegger/nvim-dap",
+    dependencies = { "rcarriga/nvim-dap-ui", "nvim-neotest/nvim-nio" },
+    config = function()
+      local dap = require("dap")
+      local dapui = require("dapui")
+      dapui.setup()
+
+      dap.listeners.after.event_initialized["dapui_config"] = function() dapui.open() end
+      dap.listeners.before.event_terminated["dapui_config"] = function() dapui.close() end
+      dap.listeners.before.event_exited["dapui_config"] = function() dapui.close() end
+
+      dap.adapters.gdb_arm = {
+        type = "executable",
+        command = "gdb",
+        args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
+      }
+
+      dap.configurations.c = {
+        {
+          name = "Attach to RP2350 (OpenOCD :3333)",
+          type = "gdb_arm",
+          request = "attach",
+          target = "localhost:3333",
+          program = function()
+            return vim.fn.input("Path to .elf: ", vim.fn.getcwd() .. "/build/", "file")
+          end,
+          cwd = "${workspaceFolder}",
+        },
+      }
+      dap.configurations.cpp = dap.configurations.c
+
+      vim.keymap.set("n", "<F5>", dap.continue, { desc = "Debug: Start/Continue" })
+      vim.keymap.set("n", "<F10>", dap.step_over, { desc = "Debug: Step Over" })
+      vim.keymap.set("n", "<F11>", dap.step_into, { desc = "Debug: Step Into" })
+      vim.keymap.set("n", "<leader>db", dap.toggle_breakpoint, { desc = "Toggle breakpoint" })
+    end,
+  },
+
+  -- Obsidian-style inline Markdown rendering
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
+    opts = {},
   },
 })
