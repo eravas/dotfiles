@@ -1,0 +1,211 @@
+# Single source of truth for Hyprland and MangoWM keybinds.
+# Run ./tools/build_keybinds.py after editing to regenerate compositor files.
+
+[workspaces]
+super_digits = true   # SUPER+1..9 (and 0 on Hyprland), SUPER+SHIFT+1..9 move window
+mouse_binds = true    # SUPER+LMB drag, SUPER+RMB resize, SUPER+wheel switch workspace
+
+# 1. Shared app & script spawns
+[[spawn]]
+mods = ["SUPER"]
+key = "Q"
+cmd = "footclient"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "R"
+cmd = "kitty"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "E"
+cmd = "footclient yazi"
+
+[[spawn]]
+mods = ["SUPER", "SHIFT"]
+key = "E"
+cmd = "pcmanfm-qt"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "SPACE"
+cmd = "rofi -show combi"
+
+[[spawn]]
+mods = ["SUPER", "SHIFT"]
+key = "V"
+cmd = "cliphist list | rofi -dmenu -p 'clip' | cliphist decode | wl-copy"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "L"
+cmd = "loginctl lock-session"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "D"
+cmd = "$HOME/.local/bin/define"
+
+[[spawn]]
+mods = ["SUPER"]
+key = "N"
+cmd = "timeout 1 shellf ipc call shellf popover notifications ''"
+shellf = true
+
+[[spawn]]
+mods = ["SUPER"]
+key = "B"
+cmd = "timeout 1 shellf ipc call shellf bar focus"
+shellf = true
+
+[[spawn]]
+mods = ["SUPER", "SHIFT"]
+key = "B"
+cmd = "timeout 1 shellf ipc call shellf bar toggle"
+shellf = true
+
+[[spawn]]
+mods = ["SUPER"]
+key = "SLASH"
+cmd = "timeout 1 shellf ipc call shellf cheatsheet"
+shellf = true
+
+[[spawn]]
+mods = ["SUPER", "SHIFT"]
+key = "R"
+cmd = "flameshot gui"
+
+[[spawn]]
+mods = ["SUPER", "SHIFT"]
+key = "F"
+cmd = 'mkdir -p "$HOME/Pictures/Screenshots" && grim "$HOME/Pictures/Screenshots/$(date +%Y%m%d-%H%M%S).png"'
+
+# 2. Shared WM actions (translated to native dispatchers per compositor)
+[[action]]
+mods = ["SUPER"]
+key = "C"
+action = "close_window"
+
+[[action]]
+mods = ["SUPER"]
+key = "V"
+action = "toggle_floating"
+
+[[action]]
+mods = ["SUPER"]
+key = "Left"
+action = "focus_left"
+
+[[action]]
+mods = ["SUPER"]
+key = "Right"
+action = "focus_right"
+
+[[action]]
+mods = ["SUPER"]
+key = "Up"
+action = "focus_up"
+
+[[action]]
+mods = ["SUPER"]
+key = "Down"
+action = "focus_down"
+
+[[action]]
+mods = ["SUPER"]
+key = "S"
+action = "toggle_scratchpad"
+
+[[action]]
+mods = ["SUPER", "SHIFT"]
+key = "S"
+action = "move_scratchpad"
+
+[[action]]
+mods = ["SUPER", "SHIFT"]
+key = "Q"
+action = "power_menu"
+
+[[action]]
+mods = ["SUPER"]
+key = "M"
+action = "exit_session"
+
+# 3. Hardware & media keys (work while locked)
+[[media]]
+key = "XF86AudioRaiseVolume"
+shellf_key = "volume up"
+fallback = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
+repeat = true
+
+[[media]]
+key = "XF86AudioLowerVolume"
+shellf_key = "volume down"
+fallback = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+repeat = true
+
+[[media]]
+key = "XF86AudioMute"
+shellf_key = "volume toggleMute"
+fallback = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+
+[[media]]
+key = "XF86AudioMicMute"
+shellf_key = "microphone toggleMute"
+fallback = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+
+[[media]]
+key = "XF86MonBrightnessUp"
+shellf_key = "brightness up"
+fallback = "brightnessctl -e4 -n2 set 5%+"
+repeat = true
+
+[[media]]
+key = "XF86MonBrightnessDown"
+shellf_key = "brightness down"
+fallback = "brightnessctl -e4 -n2 set 5%-"
+repeat = true
+
+[[media]]
+key = "XF86AudioNext"
+cmd = "playerctl next"
+
+[[media]]
+key = "XF86AudioPause"
+cmd = "playerctl play-pause"
+keysym = true
+
+[[media]]
+key = "XF86AudioPlay"
+cmd = "playerctl play-pause"
+keysym = true
+
+[[media]]
+key = "XF86AudioPrev"
+cmd = "playerctl previous"
+
+# 4. Compositor-specific binds
+[[hypr]]
+mods = ["SUPER"]
+key = "P"
+expr = "hl.dsp.window.pseudo()"
+
+[[hypr]]
+mods = ["SUPER"]
+key = "J"
+expr = 'hl.dsp.layout("togglesplit")'
+
+[[mango]]
+mods = ["SUPER"]
+key = "J"
+dispatcher = "switch_layout"
+
+[[mango]]
+mods = ["SUPER"]
+key = "Tab"
+dispatcher = "toggleworkspaceoverview,all"
+
+[[mango]]
+mods = ["SUPER", "CTRL"]
+key = "R"
+dispatcher = "reload_config"
