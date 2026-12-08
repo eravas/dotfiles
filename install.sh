@@ -325,6 +325,88 @@ do_stow() {
     fi
 }
 
+prime_greeter_wallpaper() {
+    local greeter_dir=/var/cache/shellf-greeter
+    local greeter_bg=$greeter_dir/wallpaper.png
+    local cache_bg=${XDG_CACHE_HOME:-$HOME/.cache}/shellf/lock-wallpaper.png
+    local state_json=${XDG_STATE_HOME:-$HOME/.local/state}/shellf/wallpaper.json
+    local cfg_json=${XDG_CONFIG_HOME:-$HOME/.config}/shellf/config.json
+
+    # Resolve wallpaper directory (config wallpaper.dir -> ~/.config/shellf/wallpapers -> ~/.config/wallpapers)
+    local wp_dir=""
+    if [ -r "$cfg_json" ] && command -v python3 >/dev/null 2>&1; then
+        wp_dir=$(python3 -c '
+import json, os, sys
+try:
+    d = json.load(open(sys.argv[1])).get("wallpaper", {}).get("dir", "")
+    print(os.path.expanduser(d) if d else "")
+except Exception:
+    pass
+' "$cfg_json" 2>/dev/null)
+    fi
+    if [ -z "$wp_dir" ]; then
+        if [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/shellf/wallpapers" ]; then
+            wp_dir=${XDG_CONFIG_HOME:-$HOME/.config}/shellf/wallpapers
+        else
+            wp_dir=${XDG_CONFIG_HOME:-$HOME/.config}/wallpapers
+        fi
+    fi
+
+    # Pick saved selection if valid, otherwise first image sorted by name (matches WallpaperModel.qml)
+    local chosen=""
+    if [ -r "$state_json" ] && command -v python3 >/dev/null 2>&1; then
+        local saved
+        saved=$(python3 -c '
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("current", ""))
+except Exception:
+    pass
+' "$state_json" 2>/dev/null)
+        [ -n "$saved" ] && [ -f "$wp_dir/$saved" ] && chosen="$wp_dir/$saved"
+    fi
+    if [ -z "$chosen" ] && [ -d "$wp_dir" ]; then
+        chosen=$(find "$wp_dir" -maxdepth 1 -type f \
+            \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) \
+            | LC_ALL=C sort | head -n 1)
+    fi
+
+    if [ -z "$chosen" ]; then
+        note "greeter wallpaper not primed (no images found in $wp_dir)"
+        return 0
+    fi
+
+    local sync_script="" cand
+    for cand in /usr/share/shellf/model/lib/sync-lock-bg.sh \
+                "$HOME/src/shellf/model/lib/sync-lock-bg.sh" \
+                "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shellf/model/lib/sync-lock-bg.sh"; do
+        [ -r "$cand" ] && sync_script="$cand" && break
+    done
+
+    if [ -n "$sync_script" ]; then
+        act "render blurred lock/greeter wallpaper from $(basename "$chosen")" sh "$sync_script" "$chosen" || true
+    elif command -v ffmpeg >/dev/null 2>&1; then
+        mkdir -p -- "$(dirname "$cache_bg")"
+        act "render blurred lock/greeter wallpaper from $(basename "$chosen")" \
+            ffmpeg -nostdin -v error -y -i "$chosen" -vf 'scale=min(1920\,iw):-2,gblur=sigma=8' -frames:v 1 "$cache_bg" || true
+    fi
+    # Ensure /var/cache/shellf-greeter exists and is user-writable (so both install.sh and runtime sync-lock-bg.sh can update it)
+    if [ ! -d "$greeter_dir" ] || [ ! -w "$greeter_dir" ]; then
+        act "prepare greeter wallpaper cache $greeter_dir" \
+            sudo install -d -m 0755 -o "${USER:-$(id -un)}" -g "$(id -gn)" "$greeter_dir"
+    fi
+    # Ensure /var/cache/shellf-greeter/wallpaper.png is populated even if cache_bg existed before greeter_dir
+    if [ -r "$cache_bg" ] && [ -d "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
+        if [ -r "$greeter_bg" ] && cmp -s "$cache_bg" "$greeter_bg"; then
+            inplace "greeter wallpaper already up to date ($greeter_bg)"
+        else
+            act "preload greeter wallpaper at $greeter_bg" sh -c '
+                cp -f -- "$1" "$2.tmp" && chmod 644 "$2.tmp" && mv -f -- "$2.tmp" "$2"
+            ' _ "$cache_bg" "$greeter_bg"
+        fi
+    fi
+}
+
 do_system() {
     section "5. system-level setup (session/system.md)"
     local item id check apply why
@@ -337,6 +419,7 @@ do_system() {
             else note "system: $id failed ($apply)"; fi
         else note "system: $id skipped (you said no)"; fi
     done < <(system_items)
+    prime_greeter_wallpaper
 
 }
 
