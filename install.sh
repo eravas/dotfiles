@@ -38,7 +38,6 @@ DEVDIR=$REPO/dev                       # stow packages for --dev only (the shim)
 LIVE=${SHELLF_LIVE_TREE:-$HOME/.local/share/shellf-live}   # what the dev shim runs
 PKGS_DIR=$REPO/packages
 AURLIST=$PKGS_DIR/aur.txt
-SYSTEM_MD=$REPO/system/system.md
 USER_UNITS=$REPO/system/user-units.txt
 CONFLICTING_UNITS=(hyprpolkitagent.service)
 
@@ -79,14 +78,6 @@ record() { [ $APPLY = 1 ] || return 0; mkdir -p "$STATE_DIR" && printf '%s\t%s\n
 logged() { [ -f "$LOG" ] && cut -f2- "$LOG" | grep -E "^$1"$'\t' ; }   # lines of one kind, without the date
 die() { say "error $*" >&2; exit 1; }
 
-if [ $DEV = 0 ] && [ "$MODE" = install ] && [ ! -f "$SHELLF_REPO/shell.qml" ]; then
-    if [ -d "$REPO/.git" ] && [ -f "$REPO/.gitmodules" ]; then
-        act "initialize shellf submodule" git -C "$REPO" submodule update --init --recursive
-    else
-        die "shellf submodule not found at $SHELLF_REPO (run: git submodule update --init --recursive)"
-    fi
-fi
-
 pkgrel_of() {
     local pb="$SHELLF_REPO/dist/arch/PKGBUILD"
     [ "${1:-shellf}" = shellf-session ] && pb="$PKGS_DIR/PKGBUILD"
@@ -110,7 +101,7 @@ session_depends() {
         }
     ' "$PKGS_DIR/PKGBUILD"
 }
-aur_entries() { grep -vE '^\s*(#|$)' "$AURLIST"; }   # "name  note"
+aur_entries() { grep -vE '^\s*(#|$)' "$AURLIST" || true; }   # "name  note"
 # Stow package directories: session/config always, session/dev with --dev (install), both
 # when removing (a dev shim is unlinked whichever way it was installed).
 stow_dirs() { echo "$CONFIG"; if [ "$MODE" = remove ] || [ $DEV = 1 ]; then echo "$DEVDIR"; fi; }
@@ -170,8 +161,8 @@ SYSTEM_UNIT_SPECS=(
 )
 path_under_home() {
     local p=$1 home_real p_real
-    home_real=$(realpath -m -- "$HOME" 2>/dev/null) || return 1
-    p_real=$(realpath -m -- "$p" 2>/dev/null) || return 1
+    home_real=$(realpath -ms -- "$HOME" 2>/dev/null) || return 1
+    p_real=$(realpath -ms -- "$p" 2>/dev/null) || return 1
     case "$p_real" in "$home_real"/*) return 0 ;; *) return 1 ;; esac
 }
 
@@ -193,17 +184,27 @@ do_install() {
     local missing=(); mapfile -t missing < <(pacman -T base-devel git)
     if [ ${#missing[@]} = 0 ]; then inplace "base-devel and git installed"
     else act "install ${missing[*]}" sudo pacman -S --needed "${missing[@]}" || die "pacman failed"; fi
+    if [ ! -f "$SHELLF_REPO/shell.qml" ]; then
+        if [ -d "$REPO/.git" ] && [ -f "$REPO/.gitmodules" ]; then
+            act "initialize shellf submodule" git -C "$REPO" submodule update --init --recursive || die "submodule init failed"
+        else
+            die "shellf submodule not found at $SHELLF_REPO (run: git submodule update --init --recursive)"
+        fi
+    fi
     git -C "$REPO" rev-parse HEAD >/dev/null 2>&1 || die "$REPO is not a git checkout (the packages are built from its HEAD)"
     [ -z "$(git -C "$REPO" status --porcelain)" ] || note "the checkout has uncommitted changes: the packages are built from the committed HEAD only"
 
-    section "2. AUR packages (dist/arch/session/aur.txt)"
+    section "2. AUR packages (packages/aur.txt)"
     local name rest absent=() all=()
     while read -r name rest; do
+        [ -n "${name:-}" ] || continue
         all+=("$name")
         if pacman -Qq "$name" >/dev/null 2>&1; then inplace "AUR $name installed. For: $rest"
         else absent+=("$name"); say "      AUR $name not installed. For: $rest"; fi
     done < <(aur_entries)
-    if [ $AUR = 0 ]; then
+    if [ ${#all[@]} -eq 0 ]; then
+        inplace "no AUR packages configured"
+    elif [ $AUR = 0 ]; then
         say "      Without --with-aur nothing comes from the AUR. To install these yourself:"
         say "        yay -S --needed ${all[*]}"
         say "      (no yay? git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si)"
@@ -263,7 +264,7 @@ do_install() {
 }
 
 do_stow() {
-    section "4. configs (stow, from session/$( [ $DEV = 1 ] && echo 'config and session/dev' || echo config))"
+    section "4. configs (stow, from $( [ $DEV = 1 ] && echo 'stow/ and dev/' || echo 'stow/'))"
     command -v stow >/dev/null || [ $APPLY = 0 ] || die "stow isn't installed (shellf-session depends on it)"
     command -v stow >/dev/null || note "stow isn't installed yet: it comes with shellf-session (step 3)"
     local dir pkg f
@@ -349,6 +350,7 @@ prime_greeter_cache() {
     local greeter_bg=$greeter_dir/wallpaper.png
     local greeter_theme=$greeter_dir/theme
     local cache_bg=${XDG_CACHE_HOME:-$HOME/.cache}/shellf/lock-wallpaper.png
+    local cache_meta=${XDG_CACHE_HOME:-$HOME/.cache}/shellf/lock-wallpaper.meta
     local state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/shellf
     local state_json=$state_dir/wallpaper.json
     local theme_json=$state_dir/theme.json
@@ -367,24 +369,38 @@ prime_greeter_cache() {
             sudo install -d -m 0755 -o "$me" -g "$grp" "$greeter_dir" || return 0
     fi
 
-    # 1. Prime greeter theme (theme.json -> config.json appearance.scheme -> light).
-    local scheme="light"
+    # Read theme, wallpaper.dir, and saved wallpaper in a single python3 invocation.
+    local scheme="light" wp_dir="" saved=""
     if command -v python3 >/dev/null 2>&1; then
-        scheme=$(python3 -c '
-import json, sys
+        local _meta=()
+        mapfile -t _meta < <(python3 -c '
+import json, os, sys
 def load(p):
     try:
         with open(p) as f:
-            return json.load(f)
+            v = json.load(f)
+            return v if isinstance(v, dict) else {}
     except Exception:
         return {}
-s = load(sys.argv[1]).get("scheme", "")
+th, cfg, st = load(sys.argv[1]), load(sys.argv[2]), load(sys.argv[3])
+s = th.get("scheme", "")
 if s not in ("light", "dark"):
-    s = load(sys.argv[2]).get("appearance", {}).get("scheme", "")
+    app = cfg.get("appearance", {})
+    s = app.get("scheme", "") if isinstance(app, dict) else ""
 print(s if s in ("light", "dark") else "light")
-' "$theme_json" "$cfg_json" 2>/dev/null)
+wp = cfg.get("wallpaper", {})
+d = wp.get("dir", "") if isinstance(wp, dict) else ""
+print(os.path.expanduser(d) if isinstance(d, str) and d else "")
+cur = st.get("current", "")
+print(cur if isinstance(cur, str) else "")
+' "$theme_json" "$cfg_json" "$state_json" 2>/dev/null)
+        scheme=${_meta[0]:-light}
+        wp_dir=${_meta[1]:-}
+        saved=${_meta[2]:-}
     fi
     case "$scheme" in light|dark) ;; *) scheme="light" ;; esac
+
+    # 1. Prime greeter theme (theme.json -> config.json appearance.scheme -> light).
     if [ -d "$greeter_dir" ] && [ ! -L "$greeter_dir" ] && [ -O "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
         if [ -r "$greeter_theme" ] && [ "$(tr -d '\r\n' < "$greeter_theme" 2>/dev/null || true)" = "$scheme" ]; then
             inplace "greeter theme already up to date ($scheme)"
@@ -402,17 +418,6 @@ print(s if s in ("light", "dark") else "light")
     fi
 
     # 2. Prime greeter wallpaper (config wallpaper.dir -> ~/.config/shellf/wallpapers -> ~/.config/wallpapers).
-    local wp_dir=""
-    if [ -r "$cfg_json" ] && command -v python3 >/dev/null 2>&1; then
-        wp_dir=$(python3 -c '
-import json, os, sys
-try:
-    d = json.load(open(sys.argv[1])).get("wallpaper", {}).get("dir", "")
-    print(os.path.expanduser(d) if d else "")
-except Exception:
-    pass
-' "$cfg_json" 2>/dev/null)
-    fi
     if [ -z "$wp_dir" ]; then
         if [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/shellf/wallpapers" ]; then
             wp_dir=${XDG_CONFIG_HOME:-$HOME/.config}/shellf/wallpapers
@@ -424,20 +429,12 @@ except Exception:
     # Pick saved selection only if it is a plain basename inside wp_dir; else first image sorted by name.
     local chosen="" wp_real=""
     [ -d "$wp_dir" ] && wp_real=$(realpath -- "$wp_dir" 2>/dev/null || true)
-    if [ -n "$wp_real" ] && [ -r "$state_json" ] && command -v python3 >/dev/null 2>&1; then
-        local saved cand_real
-        saved=$(python3 -c '
-import json, sys
-try:
-    v = json.load(open(sys.argv[1])).get("current", "")
-    print(v if isinstance(v, str) else "")
-except Exception:
-    pass
-' "$state_json" 2>/dev/null)
+    if [ -n "$wp_real" ]; then
         case "$saved" in
             ""|.|..|*/*) saved="" ;;
         esac
         if [ -n "$saved" ] && [ -f "$wp_dir/$saved" ]; then
+            local cand_real
             cand_real=$(realpath -- "$wp_dir/$saved" 2>/dev/null || true)
             case "$cand_real" in
                 "$wp_real"/*) chosen="$cand_real" ;;
@@ -455,19 +452,27 @@ except Exception:
         return 0
     fi
 
-    local sync_script="" cand
-    for cand in /usr/share/shellf/model/lib/sync-lock-bg.sh \
-                "$HOME/src/shellf/model/lib/sync-lock-bg.sh" \
-                "$SHELLF_REPO/model/lib/sync-lock-bg.sh"; do
-        [ -r "$cand" ] && sync_script="$cand" && break
-    done
+    local bg_stat bg_stamp
+    bg_stat=$(stat -L -c '%Y:%s' -- "$chosen" 2>/dev/null || echo 0:0)
+    bg_stamp="v1|$chosen|$bg_stat"
+    if [ -r "$cache_bg" ] && [ -r "$cache_meta" ] && [ "$(cat "$cache_meta" 2>/dev/null || true)" = "$bg_stamp" ]; then
+        inplace "lock/greeter wallpaper cache already up to date ($(basename "$chosen"))"
+    else
+        local sync_script="" cand
+        for cand in /usr/share/shellf/model/lib/sync-lock-bg.sh \
+                    "$HOME/src/shellf/model/lib/sync-lock-bg.sh" \
+                    "$SHELLF_REPO/model/lib/sync-lock-bg.sh"; do
+            [ -r "$cand" ] && sync_script="$cand" && break
+        done
 
-    if [ -n "$sync_script" ]; then
-        act "render blurred lock/greeter wallpaper from $(basename "$chosen")" sh "$sync_script" "$chosen" || true
-    elif command -v ffmpeg >/dev/null 2>&1; then
-        mkdir -p -- "$(dirname "$cache_bg")"
-        act "render blurred lock/greeter wallpaper from $(basename "$chosen")" \
-            ffmpeg -nostdin -v error -y -i "$chosen" -vf 'scale=min(1920\,iw):-2,gblur=sigma=8' -frames:v 1 "$cache_bg" || true
+        if [ -n "$sync_script" ]; then
+            act "render blurred lock/greeter wallpaper from $(basename "$chosen")" sh "$sync_script" "$chosen" || true
+        elif command -v ffmpeg >/dev/null 2>&1; then
+            act "render blurred lock/greeter wallpaper from $(basename "$chosen")" sh -c '
+                mkdir -p -- "$(dirname "$2")" &&
+                ffmpeg -nostdin -v error -y -i "$1" -vf "scale=min(1920\,iw):-2,gblur=sigma=8" -frames:v 1 "$2"
+            ' sh "$chosen" "$cache_bg" || true
+        fi
     fi
     if [ -r "$cache_bg" ] && [ -d "$greeter_dir" ] && [ ! -L "$greeter_dir" ] && [ -O "$greeter_dir" ] && [ -w "$greeter_dir" ]; then
         if [ -r "$greeter_bg" ] && cmp -s "$cache_bg" "$greeter_bg"; then
