@@ -101,6 +101,7 @@ require("lazy").setup({
         { "<leader>t", group = "Tabs" },
         { "<leader>c", group = "Code / LSP" },
         { "<leader>d", group = "Debug (DAP)" },
+        { "<leader>g", group = "Git" },
       },
     },
     keys = {
@@ -140,6 +141,67 @@ require("lazy").setup({
         callback = function() pcall(vim.treesitter.start) end,
       })
     end,
+  },
+  -- Inline git diff markers in the gutter, hunk navigation, and line blame
+  {
+    "lewis6991/gitsigns.nvim",
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {
+      on_attach = function(bufnr)
+        local gs = require("gitsigns")
+        local function bmap(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
+        end
+
+        -- Jump between git changes
+        bmap("n", "]h", function() gs.nav_hunk("next") end, "Next git hunk")
+        bmap("n", "[h", function() gs.nav_hunk("prev") end, "Previous git hunk")
+
+        -- Inspect, revert, or blame changes
+        bmap("n", "<leader>gp", gs.preview_hunk, "Preview git hunk")
+        bmap("n", "<leader>gr", gs.reset_hunk, "Reset git hunk")
+        bmap("n", "<leader>gb", function() gs.blame_line({ full = true }) end, "Git blame line")
+      end,
+    },
+  },
+
+  -- Format-on-save and manual formatting (<Space>cf)
+  {
+    "stevearc/conform.nvim",
+    event = { "BufWritePre" },
+    cmd = { "ConformInfo" },
+    keys = {
+      {
+        "<leader>cf",
+        function() require("conform").format({ async = true }) end,
+        mode = { "n", "v" },
+        desc = "Format buffer / selection",
+      },
+    },
+    opts = {
+      formatters_by_ft = {
+        c = { "clang-format" },
+        cpp = { "clang-format" },
+        python = { "ruff_fix", "ruff_format" },
+        rust = { "rustfmt" },
+        lua = { "stylua" },
+      },
+      default_format_opts = {
+        lsp_format = "fallback", -- uses jdtls / active LSP if no CLI formatter is found
+      },
+      format_on_save = {
+        timeout_ms = 500,
+      },
+    },
+  },
+
+  -- Auto-close brackets, parens, and quotes (integrates natively with blink.cmp)
+  {
+    "windwp/nvim-autopairs",
+    event = "InsertEnter",
+    opts = {
+      check_ts = true, -- uses your installed treesitter parsers to skip strings/comments
+    },
   },
   -- Distraction-free centered writing mode (<Space>z)
   {
