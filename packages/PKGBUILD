@@ -44,7 +44,7 @@ optdepends=(
 makedepends=(git)
 source=()
 
-_root() { cd "${SHELLF_SRC:-$startdir/../../..}" && pwd; }
+_root() { cd "${DOTFILES_SRC:-${SHELLF_SRC:-$startdir/..}}" && pwd; }
 
 pkgver() {
   printf "r%s.%s" "$(git -C "$(_root)" rev-list --count HEAD)" "$(git -C "$(_root)" rev-parse --short=7 HEAD)"

@@ -15,7 +15,7 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/awww-daemon --quiet
+ExecStart=/usr/bin/awww-daemon --quiet --no-cache
 Slice=session.slice
 TimeoutStopSec=5sec
 Restart=on-failure
