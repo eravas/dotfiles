@@ -6,12 +6,13 @@
 #   ./install.sh --dev [--apply]        development machine: the configs plus a ~/.local/bin/shellf
 #                                       shim for the live worktree; no packages, AUR or system steps
 #   ./install.sh --dev --remove [--apply]   its reverse (never removes packages)
-# Safe to run twice in either direction. docs/install.md explains each layer.
+# Safe to run twice in either direction. README.md explains each layer.
 #
 # Install: 1 Arch, base-devel, git; 2 AUR packages (only with --with-aur, else the list is
 # printed); 3 build shellf and shellf-session from the committed HEAD and install them with
-# pacman; 4 link session/config/* into $HOME with stow (a file in the way is moved to
-# <name>.pre-shellf-<date>); 5 session/system.md's root commands, each after a prompt;
+# pacman (shellf from the shellf/ submodule, shellf-session from packages/); 4 link stow/*
+# into $HOME with stow (a file in the way is moved to <name>.pre-shellf-<date>);
+# 5 system/system.md's root commands, each after a prompt;
 # 6 enable the session's user units (from the next login).
 # Every change is recorded in $XDG_STATE_HOME/shellf-install/install.log; --remove undoes
 # what that log records, newest first. It never touches what shellf itself writes
@@ -102,7 +103,7 @@ session_depends() {
     ' "$PKGS_DIR/PKGBUILD"
 }
 aur_entries() { grep -vE '^\s*(#|$)' "$AURLIST" || true; }   # "name  note"
-# Stow package directories: session/config always, session/dev with --dev (install), both
+# Stow package directories: stow/ always, dev/ with --dev (install), both
 # when removing (a dev shim is unlinked whichever way it was installed).
 stow_dirs() { echo "$CONFIG"; if [ "$MODE" = remove ] || [ $DEV = 1 ]; then echo "$DEVDIR"; fi; }
 stow_pkgs() { find "$1" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort; }   # $1: a stow dir
