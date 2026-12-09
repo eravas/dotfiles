@@ -29,7 +29,7 @@ cmd = "pcmanfm-qt"
 [[spawn]]
 mods = ["SUPER"]
 key = "SPACE"
-cmd = "rofi -show combi"
+cmd = "$HOME/.config/rofi/invoke.sh"
 
 [[spawn]]
 mods = ["SUPER", "SHIFT"]
@@ -68,6 +68,12 @@ shellf = true
 mods = ["SUPER"]
 key = "SLASH"
 cmd = "timeout 1 shellf ipc call shellf cheatsheet"
+shellf = true
+
+[[spawn]]
+mods = ["SUPER"]
+key = "COMMA"
+cmd = "timeout 1 shellf ipc call shellf codex ''"
 shellf = true
 
 [[spawn]]

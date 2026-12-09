@@ -13,11 +13,12 @@ SHIFTED_NUMS = {
 }
 
 MANGO_KEY_NAMES = {
-    "SPACE": "space", "SLASH": "slash", "TAB": "Tab",
+    "SPACE": "space", "SLASH": "slash", "COMMA": "comma", "TAB": "Tab",
     "LEFT": "Left", "RIGHT": "Right", "UP": "Up", "DOWN": "Down",
 }
 
 HYPR_KEY_NAMES = {
+    "COMMA": "comma",
     "LEFT": "left", "RIGHT": "right", "UP": "up", "DOWN": "down",
 }
 
