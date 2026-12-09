@@ -57,10 +57,13 @@ local FALLBACK_SCHEMES = {
 
 local function load_grimoire_palette(scheme)
   local mode = (scheme == "light") and "light" or "dark"
+  -- Where shellf's tokens.json actually lives: an explicit override, the dev live worktree
+  -- (install.sh --dev), then the package. The palette below is only the fallback.
   local candidates = {
     vim.env.SHELLF_TOKENS,
-    vim.fn.expand("~/.config/quickshell/shellf/presentation/ui/tokens.json"),
-    vim.fn.expand("~/shellf/presentation/ui/tokens.json"),
+    vim.env.SHELLF_TOKENS_PATH,
+    vim.fn.expand("~/.local/share/shellf-live/presentation/ui/tokens.json"),
+    "/usr/share/shellf/presentation/ui/tokens.json",
   }
   for _, path in ipairs(candidates) do
     if path and path ~= "" and vim.uv.fs_stat(path) then
@@ -93,6 +96,9 @@ local function build_lualine_theme(c)
     },
   }
 end
+
+-- Set by the lualine spec below; apply_grimoire() re-runs it on a scheme change.
+local grimoire_lualine_opts = nil
 
 local function apply_grimoire(scheme)
   local c = load_grimoire_palette(scheme or vim.o.background)
@@ -223,10 +229,11 @@ local function apply_grimoire(scheme)
   hl("RenderMarkdownH3Bg", { fg = c.info, bg = c.recess, bold = true })
   hl("RenderMarkdownDash", { fg = c.line })
 
-  -- Live-refresh lualine if already loaded
+  -- Live-refresh lualine if already loaded. Re-run the full setup: setup() with only a
+  -- theme would reset the custom sections below to lualine's defaults.
   local ok_ll, lualine = pcall(require, "lualine")
-  if ok_ll then
-    lualine.setup({ options = { theme = build_lualine_theme(c) } })
+  if ok_ll and grimoire_lualine_opts then
+    lualine.setup(grimoire_lualine_opts(c))
   end
   return c
 end
@@ -320,8 +327,8 @@ require("lazy").setup({
     "nvim-lualine/lualine.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
-      local c = load_grimoire_palette(vim.o.background)
-      require("lualine").setup({
+      -- Stored so apply_grimoire() can re-run the whole setup on a scheme change.
+      grimoire_lualine_opts = function(c) return {
         options = {
           theme = build_lualine_theme(c),
           component_separators = { left = "│", right = "│" },
@@ -351,7 +358,8 @@ require("lazy").setup({
           lualine_y = { grimoire_scroll_gauge },
           lualine_z = { "location" },
         },
-      })
+      } end
+      require("lualine").setup(grimoire_lualine_opts(load_grimoire_palette(vim.o.background)))
     end,
   },
 
