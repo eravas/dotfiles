@@ -1,5 +1,6 @@
--- Lean Neovim setup: line numbers, buffer tabs, bottom status bar, live keybind cheatsheet,
--- fuzzy finder, file tree, hex colorizer, LSP/DAP, Obsidian Markdown, and treesitter via lazy.nvim.
+-- Lean Neovim setup: Grimoire 19-token palette (synced with shellf tokens.json), line numbers,
+-- buffer tabs, 6-mode status bar, live keybind cheatsheet, fuzzy finder, alt-filled file tree,
+-- hex colorizer, LSP/DAP, Obsidian Markdown, and treesitter via lazy.nvim.
 
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
@@ -26,6 +27,218 @@ o.splitright = true
 o.splitbelow = true
 o.updatetime = 250
 o.timeoutlen = 300
+o.fillchars = { eob = "·", vert = "│", horiz = "─", fold = "·" }
+
+-- ---------------------------------------------------------------------------
+-- Grimoire 19-token palette loader (reads shellf presentation/ui/tokens.json)
+-- ---------------------------------------------------------------------------
+local FALLBACK_SCHEMES = {
+  light = {
+    ground = "#EAEAE7", surface = "#F3F3F0", recess = "#DEDED9",
+    well = "#161412", wellInk = "#F3F3F0",
+    alt = "#1F4BFF", altInk = "#F3F3F0",
+    ink = "#191715", inkMuted = "#65605B", inkGhost = "#9A958E",
+    line = "#C6C5C0", frame = "#A8A59E",
+    accent = "#FF5A1F", accentInk = "#191715",
+    critical = "#CC0055", criticalInk = "#FFFFFF",
+    ok = "#2D7A43", magic = "#6D35B8", info = "#2B8A78",
+  },
+  dark = {
+    ground = "#12100E", surface = "#1E1B19", recess = "#161412",
+    well = "#0B0A08", wellInk = "#F3F3F0",
+    alt = "#1F4BFF", altInk = "#F3F3F0",
+    ink = "#F3F3F0", inkMuted = "#9E9890", inkGhost = "#6E6963",
+    line = "#332F2B", frame = "#3E3934",
+    accent = "#FF5A1F", accentInk = "#191715",
+    critical = "#FF1E7A", criticalInk = "#FFFFFF",
+    ok = "#7ED48E", magic = "#C074FF", info = "#4CC9B0",
+  },
+}
+
+local function load_grimoire_palette(scheme)
+  local mode = (scheme == "light") and "light" or "dark"
+  local candidates = {
+    vim.env.SHELLF_TOKENS,
+    vim.fn.expand("~/.config/quickshell/shellf/presentation/ui/tokens.json"),
+    vim.fn.expand("~/shellf/presentation/ui/tokens.json"),
+  }
+  for _, path in ipairs(candidates) do
+    if path and path ~= "" and vim.uv.fs_stat(path) then
+      local ok_read, lines = pcall(vim.fn.readfile, path)
+      if ok_read then
+        local ok_dec, data = pcall(vim.json.decode, table.concat(lines, "\n"))
+        if ok_dec and data and data.schemes and data.schemes[mode] and data.schemes[mode].color then
+          return vim.tbl_extend("force", FALLBACK_SCHEMES[mode], data.schemes[mode].color)
+        end
+      end
+    end
+  end
+  return vim.deepcopy(FALLBACK_SCHEMES[mode])
+end
+
+local function build_lualine_theme(c)
+  local base_b = { bg = c.recess, fg = c.ink }
+  local base_c = { bg = c.surface, fg = c.inkMuted }
+  return {
+    normal   = { a = { bg = c.well, fg = c.wellInk, gui = "bold" },     b = base_b, c = base_c },
+    insert   = { a = { bg = c.ok, fg = c.accentInk, gui = "bold" },     b = base_b, c = base_c },
+    visual   = { a = { bg = c.magic, fg = c.wellInk, gui = "bold" },    b = base_b, c = base_c },
+    command  = { a = { bg = c.accent, fg = c.accentInk, gui = "bold" }, b = base_b, c = base_c },
+    replace  = { a = { bg = c.critical, fg = c.criticalInk, gui = "bold" }, b = base_b, c = base_c },
+    terminal = { a = { bg = c.info, fg = c.accentInk, gui = "bold" },   b = base_b, c = base_c },
+    inactive = {
+      a = { bg = c.recess, fg = c.inkGhost },
+      b = { bg = c.recess, fg = c.inkGhost },
+      c = { bg = c.surface, fg = c.inkGhost },
+    },
+  }
+end
+
+local function apply_grimoire(scheme)
+  local c = load_grimoire_palette(scheme or vim.o.background)
+  vim.g.colors_name = "grimoire"
+  local hl = function(group, opts) vim.api.nvim_set_hl(0, group, opts) end
+
+  -- Core UI
+  hl("Normal", { fg = c.ink, bg = c.ground })
+  hl("NormalNC", { fg = c.ink, bg = c.ground })
+  hl("NormalFloat", { fg = c.ink, bg = c.surface })
+  hl("FloatBorder", { fg = c.frame, bg = c.surface })
+  hl("FloatTitle", { fg = c.accent, bg = c.surface, bold = true })
+  hl("WinSeparator", { fg = c.line, bg = c.ground })
+  hl("EndOfBuffer", { fg = c.inkGhost, bg = c.ground })
+  hl("SignColumn", { fg = c.inkGhost, bg = c.ground })
+  hl("LineNr", { fg = c.inkGhost, bg = c.ground })
+  hl("CursorLineNr", { fg = c.accent, bg = c.recess, bold = true })
+  hl("CursorLine", { bg = c.recess })
+  hl("ColorColumn", { bg = c.recess })
+  hl("Visual", { bg = c.well, fg = c.wellInk })
+  hl("Search", { bg = c.accent, fg = c.accentInk, bold = true })
+  hl("IncSearch", { bg = c.well, fg = c.accent, bold = true })
+  hl("MatchParen", { fg = c.accent, bg = c.recess, bold = true })
+  hl("StatusLine", { fg = c.ink, bg = c.surface })
+  hl("StatusLineNC", { fg = c.inkGhost, bg = c.recess })
+  hl("Pmenu", { fg = c.ink, bg = c.surface })
+  hl("PmenuSel", { fg = c.wellInk, bg = c.well, bold = true })
+  hl("PmenuSbar", { bg = c.recess })
+  hl("PmenuThumb", { bg = c.frame })
+  hl("Directory", { fg = c.info, bold = true })
+  hl("Title", { fg = c.accent, bold = true })
+  hl("ErrorMsg", { fg = c.critical, bold = true })
+  hl("WarningMsg", { fg = c.accent, bold = true })
+
+  -- Syntax & Treesitter (hue-faithful semantic mapping)
+  hl("Comment", { fg = c.inkMuted, italic = true })
+  hl("String", { fg = c.ok })
+  hl("Character", { fg = c.ok })
+  hl("Number", { fg = c.accent })
+  hl("Boolean", { fg = c.accent, bold = true })
+  hl("Float", { fg = c.accent })
+  hl("Keyword", { fg = c.magic, bold = true })
+  hl("Conditional", { fg = c.magic })
+  hl("Repeat", { fg = c.magic })
+  hl("Statement", { fg = c.magic })
+  hl("Function", { fg = c.info, bold = true })
+  hl("Identifier", { fg = c.ink })
+  hl("Type", { fg = c.info })
+  hl("Constant", { fg = c.accent })
+  hl("Operator", { fg = c.inkMuted })
+  hl("Delimiter", { fg = c.inkMuted })
+  hl("PreProc", { fg = c.magic })
+  hl("Special", { fg = c.accent })
+  hl("@comment", { link = "Comment" })
+  hl("@string", { link = "String" })
+  hl("@number", { link = "Number" })
+  hl("@boolean", { link = "Boolean" })
+  hl("@keyword", { link = "Keyword" })
+  hl("@function", { link = "Function" })
+  hl("@function.call", { fg = c.info })
+  hl("@type", { link = "Type" })
+  hl("@variable", { fg = c.ink })
+  hl("@variable.builtin", { fg = c.accent })
+  hl("@property", { fg = c.ink })
+  hl("@punctuation", { fg = c.inkMuted })
+
+  -- Diagnostics & GitSigns (standard ┃ bars, semantic hues)
+  hl("DiagnosticError", { fg = c.critical })
+  hl("DiagnosticWarn", { fg = c.accent })
+  hl("DiagnosticInfo", { fg = c.info })
+  hl("DiagnosticHint", { fg = c.inkMuted })
+  hl("GitSignsAdd", { fg = c.ok, bg = c.ground })
+  hl("GitSignsChange", { fg = c.accent, bg = c.ground })
+  hl("GitSignsDelete", { fg = c.critical, bg = c.ground })
+
+  -- NvimTree (<leader>e): hyper-accent `alt` fill with `altInk` foreground
+  hl("NvimTreeNormal", { fg = c.altInk, bg = c.alt })
+  hl("NvimTreeNormalNC", { fg = c.altInk, bg = c.alt })
+  hl("NvimTreeEndOfBuffer", { fg = c.alt, bg = c.alt })
+  hl("NvimTreeWinSeparator", { fg = c.frame, bg = c.alt })
+  hl("NvimTreeRootFolder", { fg = c.altInk, bg = c.alt, bold = true })
+  hl("NvimTreeFolderName", { fg = c.altInk, bg = c.alt, bold = true })
+  hl("NvimTreeOpenedFolderName", { fg = c.altInk, bg = c.alt, bold = true })
+  hl("NvimTreeEmptyFolderName", { fg = c.altInk, bg = c.alt })
+  hl("NvimTreeFolderIcon", { fg = c.altInk, bg = c.alt })
+  hl("NvimTreeIndentMarker", { fg = c.altInk, bg = c.alt })
+  hl("NvimTreeCursorLine", { fg = c.accent, bg = c.well, bold = true })
+  hl("NvimTreeGitDirty", { fg = c.accent, bg = c.alt, bold = true })
+  hl("NvimTreeGitNew", { fg = c.ok, bg = c.alt, bold = true })
+  hl("NvimTreeGitDeleted", { fg = c.critical, bg = c.alt, bold = true })
+  hl("NvimTreeOffset", { fg = c.altInk, bg = c.alt, bold = true })
+
+  -- Telescope (calm surface ground, sharp 1px single borders, well selection — NO alt fill)
+  hl("TelescopeNormal", { fg = c.ink, bg = c.surface })
+  hl("TelescopeBorder", { fg = c.frame, bg = c.surface })
+  hl("TelescopePromptNormal", { fg = c.ink, bg = c.recess })
+  hl("TelescopePromptBorder", { fg = c.frame, bg = c.recess })
+  hl("TelescopePromptTitle", { fg = c.wellInk, bg = c.well, bold = true })
+  hl("TelescopeResultsTitle", { fg = c.inkMuted, bg = c.surface, bold = true })
+  hl("TelescopePreviewTitle", { fg = c.inkMuted, bg = c.surface, bold = true })
+  hl("TelescopePromptPrefix", { fg = c.accent, bg = c.recess, bold = true })
+  hl("TelescopeSelection", { fg = c.wellInk, bg = c.well, bold = true })
+  hl("TelescopeSelectionCaret", { fg = c.accent, bg = c.well, bold = true })
+  hl("TelescopeMatching", { fg = c.accent, bold = true })
+
+  -- Which-Key & Blink.cmp
+  hl("WhichKey", { fg = c.accent, bold = true })
+  hl("WhichKeyGroup", { fg = c.info, bold = true })
+  hl("WhichKeyDesc", { fg = c.ink })
+  hl("WhichKeySeparator", { fg = c.inkGhost })
+  hl("WhichKeyNormal", { fg = c.ink, bg = c.surface })
+  hl("WhichKeyBorder", { fg = c.frame, bg = c.surface })
+  hl("BlinkCmpMenu", { fg = c.ink, bg = c.surface })
+  hl("BlinkCmpMenuBorder", { fg = c.frame, bg = c.surface })
+  hl("BlinkCmpMenuSelection", { fg = c.wellInk, bg = c.well, bold = true })
+  hl("BlinkCmpDoc", { fg = c.ink, bg = c.surface })
+  hl("BlinkCmpDocBorder", { fg = c.frame, bg = c.surface })
+
+  -- Alpha splash
+  hl("AlphaHeader", { fg = c.accent, bold = true })
+  hl("AlphaButtons", { fg = c.ink })
+  hl("AlphaShortcut", { fg = c.accent, bold = true })
+  hl("AlphaFooter", { fg = c.inkMuted, italic = true })
+
+  -- Render-Markdown headings
+  hl("RenderMarkdownH1Bg", { fg = c.wellInk, bg = c.well, bold = true })
+  hl("RenderMarkdownH2Bg", { fg = c.accent, bg = c.recess, bold = true })
+  hl("RenderMarkdownH3Bg", { fg = c.info, bg = c.recess, bold = true })
+  hl("RenderMarkdownDash", { fg = c.line })
+
+  -- Live-refresh lualine if already loaded
+  local ok_ll, lualine = pcall(require, "lualine")
+  if ok_ll then
+    lualine.setup({ options = { theme = build_lualine_theme(c) } })
+  end
+  return c
+end
+
+-- 5-tick Grimoire scroll progress gauge for lualine
+local function grimoire_scroll_gauge()
+  local cur = vim.fn.line(".")
+  local total = math.max(1, vim.fn.line("$"))
+  local ratio = cur / total
+  local lit = math.max(1, math.min(5, math.ceil(ratio * 5)))
+  return string.rep("▪", lit) .. string.rep("▫", 5 - lit)
+end
 
 -- Core keybinds
 local map = vim.keymap.set
@@ -33,6 +246,10 @@ map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
 map("n", "<leader>w", "<cmd>w<CR>", { desc = "Save file" })
 map("n", "<leader>q", "<cmd>q<CR>", { desc = "Quit window" })
 map("n", "<leader>rn", function() vim.opt.relativenumber = not vim.opt.relativenumber:get() end, { desc = "Toggle relative line numbers" })
+map("n", "<leader>ut", function()
+  vim.o.background = (vim.o.background == "dark") and "light" or "dark"
+  apply_grimoire(vim.o.background)
+end, { desc = "Toggle Grimoire light/dark theme" })
 
 -- Buffer / tab navigation
 map("n", "<S-h>", "<cmd>bprevious<CR>", { desc = "Previous file tab" })
@@ -62,31 +279,80 @@ require("lazy").setup({
     "akinsho/bufferline.nvim",
     version = "*",
     dependencies = { "nvim-tree/nvim-web-devicons" },
-    opts = {
-      options = {
-        mode = "buffers",
-        diagnostics = "nvim_lsp",
-        show_buffer_close_icons = true,
-        show_close_icon = false,
-        separator_style = "thin",
-        offsets = {
-          { filetype = "NvimTree", text = "Explorer", highlight = "Directory", separator = true },
+    config = function()
+      local c = load_grimoire_palette(vim.o.background)
+      require("bufferline").setup({
+        options = {
+          mode = "buffers",
+          diagnostics = "nvim_lsp",
+          show_buffer_close_icons = true,
+          show_close_icon = false,
+          separator_style = "thin",
+          indicator = { icon = "▎", style = "icon" },
+          offsets = {
+            {
+              filetype = "NvimTree",
+              text = "EXPLORER",
+              text_align = "left",
+              highlight = "NvimTreeOffset",
+              separator = true,
+            },
+          },
         },
-      },
-    },
+        highlights = {
+          fill = { bg = c.recess },
+          background = { fg = c.inkMuted, bg = c.recess },
+          buffer_selected = { fg = c.wellInk, bg = c.well, bold = true, italic = false },
+          indicator_selected = { fg = c.accent, bg = c.well },
+          separator = { fg = c.line, bg = c.recess },
+          separator_selected = { fg = c.line, bg = c.well },
+          close_button = { fg = c.inkGhost, bg = c.recess },
+          close_button_selected = { fg = c.wellInk, bg = c.well },
+          modified = { fg = c.accent, bg = c.recess },
+          modified_selected = { fg = c.accent, bg = c.well },
+        },
+      })
+    end,
   },
 
-  -- Bottom status bar (mode, git branch, file, filetype, position)
+  -- Bottom status bar (all 6 modes, standard git branch , 5-tick scroll gauge)
   {
     "nvim-lualine/lualine.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
-    opts = {
-      options = {
-        theme = "auto",
-        component_separators = "|",
-        section_separators = "",
-      },
-    },
+    config = function()
+      local c = load_grimoire_palette(vim.o.background)
+      require("lualine").setup({
+        options = {
+          theme = build_lualine_theme(c),
+          component_separators = { left = "│", right = "│" },
+          section_separators = { left = "", right = "" },
+          globalstatus = true,
+        },
+        sections = {
+          lualine_a = {
+            {
+              "mode",
+              fmt = function(str)
+                local icons = {
+                  NORMAL = "✦", INSERT = "◆", VISUAL = "◈", ["V-LINE"] = "◈", ["V-BLOCK"] = "◈",
+                  COMMAND = "❯", REPLACE = "✕", TERMINAL = "○",
+                }
+                return (icons[str] or "✦") .. " " .. str
+              end,
+            },
+          },
+          lualine_b = {
+            { "branch", icon = "" },
+            "diff",
+            "diagnostics",
+          },
+          lualine_c = { { "filename", path = 1 } },
+          lualine_x = { "filetype" },
+          lualine_y = { grimoire_scroll_gauge },
+          lualine_z = { "location" },
+        },
+      })
+    end,
   },
 
   -- Live keybind popup & cheatsheet (<Space> pause or <Space>?)
@@ -95,6 +361,7 @@ require("lazy").setup({
     event = "VeryLazy",
     opts = {
       delay = 250,
+      win = { border = "single" },
       spec = {
         { "<leader>f", group = "Find (files / grep / buffers)" },
         { "<leader>b", group = "Buffers (open files)" },
@@ -102,6 +369,7 @@ require("lazy").setup({
         { "<leader>c", group = "Code / LSP" },
         { "<leader>d", group = "Debug (DAP)" },
         { "<leader>g", group = "Git" },
+        { "<leader>u", group = "UI / Toggles" },
       },
     },
     keys = {
@@ -113,10 +381,19 @@ require("lazy").setup({
     },
   },
 
-  -- Fuzzy finder (Ctrl+P / live grep equivalent)
+  -- Fuzzy finder (sharp 1px single borders, calm surface ground)
   {
     "nvim-telescope/telescope.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
+    opts = {
+      defaults = {
+        prompt_prefix = "✦ ",
+        selection_caret = "▸ ",
+        borderchars = { "─", "│", "─", "│", "┌", "┐", "┘", "└" },
+        layout_config = { prompt_position = "top" },
+        sorting_strategy = "ascending",
+      },
+    },
     keys = {
       { "<leader>ff", "<cmd>Telescope find_files<CR>", desc = "Find files" },
       { "<leader>fg", "<cmd>Telescope live_grep<CR>", desc = "Search text in repo" },
@@ -142,11 +419,20 @@ require("lazy").setup({
       })
     end,
   },
-  -- Inline git diff markers in the gutter, hunk navigation, and line blame
+
+  -- Inline git diff markers in the gutter (standard ┃ bars), hunk navigation, and line blame
   {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },
     opts = {
+      signs = {
+        add          = { text = "┃" },
+        change       = { text = "┃" },
+        delete       = { text = "▁" },
+        topdelete    = { text = "▔" },
+        changedelete = { text = "┃" },
+        untracked    = { text = "┆" },
+      },
       on_attach = function(bufnr)
         local gs = require("gitsigns")
         local function bmap(mode, lhs, rhs, desc)
@@ -203,6 +489,7 @@ require("lazy").setup({
       check_ts = true, -- uses your installed treesitter parsers to skip strings/comments
     },
   },
+
   -- Distraction-free centered writing mode (<Space>z)
   {
     "folke/zen-mode.nvim",
@@ -231,14 +518,17 @@ require("lazy").setup({
     },
   },
 
-  -- Sidebar file explorer (VS Code / Obsidian style)
+  -- Sidebar file explorer (<leader>e), filled with hyper-accent `alt`
   {
     "nvim-tree/nvim-tree.lua",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
       require("nvim-tree").setup({
         view = { width = 30 },
-        renderer = { group_empty = true },
+        renderer = {
+          group_empty = true,
+          indent_markers = { enable = true },
+        },
         filters = { dotfiles = false },
       })
       vim.keymap.set("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle file tree" })
@@ -257,13 +547,20 @@ require("lazy").setup({
     },
   },
 
-  -- Fast autocompletion (LSP symbols + Obsidian [[wikilinks]])
+  -- Fast autocompletion (sharp 1px single borders)
   {
     "saghen/blink.cmp",
     version = "1.*",
     opts = {
       keymap = { preset = "default" }, -- Ctrl+y accept, Ctrl+n/p navigate
       sources = { default = { "lsp", "path", "buffer" } },
+      completion = {
+        menu = { border = "single" },
+        documentation = {
+          auto_show = true,
+          window = { border = "single" },
+        },
+      },
     },
   },
 
@@ -357,10 +654,12 @@ require("lazy").setup({
   {
     "MeanderingProgrammer/render-markdown.nvim",
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
-    opts = {},
+    opts = {
+      heading = { sign = false, icons = { "I · ", "II · ", "III · ", "IV · ", "V · ", "VI · " } },
+    },
   },
 
--- Custom startup splash screen
+  -- Custom Grimoire startup splash screen (dithered braille astrolabe)
   {
     "goolord/alpha-nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -368,31 +667,43 @@ require("lazy").setup({
       local alpha = require("alpha")
       local dashboard = require("alpha.themes.dashboard")
 
-      -- Replace this with any ASCII art you like
       dashboard.section.header.val = {
-        "                                                     ",
-        "  ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗ ",
-        "  ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║ ",
-        "  ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║ ",
-        "  ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║ ",
-        "  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║ ",
-        "  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝ ",
-        "                                                     ",
+        "              ⣀⣤⣶⣶⣶⣶⣤⣀              ",
+        "          ⣠⣾⠟⠋⠁  ┃  ⠈⠙⠻⣷⣄          ",
+        "        ⣰⡿⠁  ⢀⣠⣴⣾⣿⣿⣷⣦⣄⡀  ⠈⢿⣆        ",
+        "       ⣾⠇  ⣠⣾⠟⠉  ✦  ⠉⠻⣷⣄  ⠸⣷       ",
+        "      ⢸⡇  ⣼⠏   ╭───┼───╮   ⠹⣧  ⢸⡇      ",
+        "  ━━━━╋━━━⢸⡇━━━━┤   ◈   ├━━━━⢸⡇━━━╋━━━━  ",
+        "      ⢸⡇  ⢻⣆   ╰───┼───╯   ⣰⡟  ⢸⡇      ",
+        "       ⢿⣆  ⠙⣷⣄  ✦  ⣠⣾⠋  ⣰⡿       ",
+        "        ⠹⣷⡀  ⠈⠙⠿⣿⣿⠿⠋⠁  ⢀⣾⠏        ",
+        "          ⠙⢿⣦⣀  ┃  ⣀⣴⡿⠋          ",
+        "              ⠉⠛⠿⠿⠿⠿⠛⠉              ",
+        "            C O D E X · N V I M            ",
       }
+      dashboard.section.header.opts.hl = "AlphaHeader"
 
-      -- Quick-action buttons wired to your existing Telescope & NvimTree setup
       dashboard.section.buttons.val = {
-        dashboard.button("f", "  Find file", "<cmd>Telescope find_files<CR>"),
-        dashboard.button("g", "  Live grep", "<cmd>Telescope live_grep<CR>"),
-        dashboard.button("r", "  Recent files", "<cmd>Telescope oldfiles<CR>"),
-        dashboard.button("e", "  File tree", "<cmd>NvimTreeToggle<CR>"),
-        dashboard.button("c", "  Edit init.lua", "<cmd>e $MYVIMRC<CR>"),
-        dashboard.button("q", "  Quit", "<cmd>qa<CR>"),
+        dashboard.button("f", "✦  Find file", "<cmd>Telescope find_files<CR>"),
+        dashboard.button("g", "✦  Live grep", "<cmd>Telescope live_grep<CR>"),
+        dashboard.button("r", "✦  Recent files", "<cmd>Telescope oldfiles<CR>"),
+        dashboard.button("e", "✦  File tree", "<cmd>NvimTreeToggle<CR>"),
+        dashboard.button("c", "✦  Edit init.lua", "<cmd>e $MYVIMRC<CR>"),
+        dashboard.button("q", "✦  Quit", "<cmd>qa<CR>"),
       }
+      dashboard.section.footer.val = "00 · GRIMOIRE · 19 TOKENS"
+      dashboard.section.footer.opts.hl = "AlphaFooter"
 
       alpha.setup(dashboard.opts)
     end,
   },
+})
+
+-- Apply Grimoire palette after plugins initialize & keep synced on background switch
+apply_grimoire(vim.o.background)
+vim.api.nvim_create_autocmd("OptionSet", {
+  pattern = "background",
+  callback = function() apply_grimoire(vim.v.option_new) end,
 })
 
 -- Remind if a CMake project is missing compile_commands.json

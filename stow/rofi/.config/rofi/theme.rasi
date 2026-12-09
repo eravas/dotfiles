@@ -2,47 +2,76 @@
 
 * {
     background-color: transparent;
-    text-color: @fg;
+    text-color: @ink;
     margin: 0;
     padding: 0;
     spacing: 0;
 }
 
 window {
-    width: 520px;
-    background-color: @bg;
+    width: 540px;
+    background-color: @surface;
     border: 2px solid;
-    border-color: @border;
+    border-color: @frame;
     border-radius: 0px;
-    padding: 12px;
+    padding: 0px;
 }
 
 mainbox {
-    spacing: 8px;
-    children: [ inputbar, listview ];
+    spacing: 0px;
+    children: [ headerbar, inputbar, listview, mode-switcher ];
+}
+
+headerbar {
+    orientation: horizontal;
+    background-color: @surface;
+    background-image: @header-dots;
+    border: 0px 0px 1px 0px;
+    border-color: @line;
+    padding: 10px 14px 8px 14px;
+    children: [ textbox-title, textbox-codex ];
+}
+
+textbox-title {
+    expand: true;
+    str: "Invoke";
+    font: "Germania One 18";
+    text-color: @ink;
+    vertical-align: 0.5;
+}
+
+textbox-codex {
+    expand: false;
+    str: "00 · INDEX";
+    font: "IBM Plex Mono Bold 9";
+    text-color: @ink-muted;
+    vertical-align: 0.5;
 }
 
 inputbar {
-    background-color: @surface;
-    border: 2px solid;
-    border-color: @border;
+    background-color: @recess;
+    border: 0px 0px 1px 0px;
+    border-color: @line;
     border-radius: 0px;
-    padding: 8px 10px;
-    spacing: 8px;
+    padding: 10px 14px;
+    spacing: 10px;
     children: [ prompt, entry ];
 }
 
 prompt {
-    text-color: @accent-fg;
-    background-color: @accent;
-    padding: 2px 6px;
-    border-radius: 0px;
+    font: "IBM Plex Mono Bold 12";
+    text-color: @accent;
+    background-color: transparent;
+    padding: 0px 2px 0px 0px;
+    str: "✦";
+    vertical-align: 0.5;
 }
 
 entry {
-    text-color: @fg;
-    placeholder-color: @fg-muted;
-    placeholder: "Search apps & files...";
+    font: "IBM Plex Mono 12";
+    text-color: @ink;
+    placeholder-color: @ink-ghost;
+    placeholder: "Search spells, apps, files…";
     vertical-align: 0.5;
 }
 
@@ -52,46 +81,77 @@ listview {
     fixed-height: false;
     scrollbar: false;
     spacing: 2px;
+    padding: 8px 10px;
     border: 0px;
+    background-color: @surface;
 }
 
 element {
-    padding: 6px 10px;
-    spacing: 8px;
+    padding: 7px 10px;
+    spacing: 10px;
+    border: 0px 0px 0px 2px;
+    border-color: transparent;
     border-radius: 0px;
     background-color: transparent;
-    text-color: @fg;
+    text-color: @ink;
 }
 
 element normal.normal,
 element alternate.normal {
     background-color: transparent;
-    text-color: @fg;
+    text-color: @ink;
 }
 
 element selected.normal,
 element selected.active {
-    background-color: @accent;
-    text-color: @accent-fg;
+    background-color: @well;
+    text-color: @well-ink;
+    border: 0px 0px 0px 2px;
+    border-color: @accent;
 }
 
 element normal.urgent,
 element alternate.urgent {
     background-color: @critical;
-    text-color: @critical-fg;
+    text-color: @critical-ink;
 }
 
 element selected.urgent {
-    background-color: @warning;
-    text-color: @warning-fg;
+    background-color: @accent;
+    text-color: @accent-ink;
+    border: 0px 0px 0px 2px;
+    border-color: @critical;
 }
 
 element-icon {
-    size: 20px;
+    size: 18px;
     vertical-align: 0.5;
 }
 
 element-text {
     vertical-align: 0.5;
     text-color: inherit;
+}
+
+mode-switcher {
+    background-color: @recess;
+    border: 1px 0px 0px 0px;
+    border-color: @line;
+    padding: 6px 10px;
+    spacing: 6px;
+}
+
+button {
+    font: "IBM Plex Mono Bold 9";
+    padding: 4px 8px;
+    background-color: transparent;
+    text-color: @ink-muted;
+    border: 1px solid;
+    border-color: transparent;
+}
+
+button selected {
+    background-color: @well;
+    text-color: @well-ink;
+    border-color: @accent;
 }
