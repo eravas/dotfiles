@@ -63,9 +63,9 @@ shellf's `tokens.json` (the Grimoire palette, 19 colour roles per scheme) is the
 At runtime shellf regenerates the colour files in `$XDG_CONFIG_HOME` and switches them with
 its light/dark toggle; `sync-themes.sh` keeps the committed copies in `stow/` the same. Two
 are hand-mapped, not generated: `stow/foot/foot.ini` (`[colors-dark]` / `[colors-light]`
-ANSI mapping) and `stow/nvim/init.lua`, which reads tokens.json itself (`$SHELLF_TOKENS`,
-`$SHELLF_TOKENS_PATH`, the live worktree, then `/usr/share/shellf`) and falls back to the
-same palette built in. `<leader>ut` toggles Neovim's scheme.
+ANSI mapping) and `stow/nvim/init.lua`, which reads tokens.json itself (`$SHELLF_TOKENS` or
+`$SHELLF_TOKENS_PATH`, else the path `shellf tokens` prints) and falls back to the same
+palette built in. `<leader>ut` toggles Neovim's scheme.
 
 ## Keybinds (both compositors)
 | Bind | Action |

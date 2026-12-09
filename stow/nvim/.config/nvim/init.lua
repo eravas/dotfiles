@@ -57,14 +57,24 @@ local FALLBACK_SCHEMES = {
 
 local function load_grimoire_palette(scheme)
   local mode = (scheme == "light") and "light" or "dark"
-  -- Where shellf's tokens.json actually lives: an explicit override, the dev live worktree
-  -- (install.sh --dev), then the package. The palette below is only the fallback.
-  local candidates = {
-    vim.env.SHELLF_TOKENS,
-    vim.env.SHELLF_TOKENS_PATH,
-    vim.fn.expand("~/.local/share/shellf-live/presentation/ui/tokens.json"),
-    "/usr/share/shellf/presentation/ui/tokens.json",
-  }
+  -- Where shellf's tokens.json lives: an explicit override, else ask `shellf tokens` (the
+  -- package or the dev shim knows; configs never name a path inside shellf's tree). Bounded
+  -- to 500 ms; the palette above is the fallback.
+  local function shellf_tokens()
+    if vim.fn.executable("shellf") ~= 1 then return nil end
+    local ok, res = pcall(function() return vim.system({ "shellf", "tokens" }, { text = true }):wait(500) end)
+    if ok and res and res.code == 0 and res.stdout then return vim.trim(res.stdout) end
+    return nil
+  end
+  -- Built by appending: a table literal with a leading nil would end ipairs at once.
+  local candidates = {}
+  for _, c in ipairs({ { vim.env.SHELLF_TOKENS }, { vim.env.SHELLF_TOKENS_PATH } }) do
+    if c[1] then table.insert(candidates, c[1]) end
+  end
+  if #candidates == 0 then
+    local found = shellf_tokens()
+    if found then table.insert(candidates, found) end
+  end
   for _, path in ipairs(candidates) do
     if path and path ~= "" and vim.uv.fs_stat(path) then
       local ok_read, lines = pcall(vim.fn.readfile, path)
