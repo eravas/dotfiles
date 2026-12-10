@@ -115,10 +115,6 @@ ours_link() { [ -L "$1" ] && case $(readlink -f "$1") in "$CONFIG"/*|"$DEVDIR"/*
 managed_theme_file() {
     local f=$1 target=$2 dest
     case $f in
-        .config/swaylock/config)
-            [ -L "$target" ] || return 1
-            dest=$(readlink "$target")
-            [ "$dest" = config-light ] || [ "$dest" = config-dark ] ;;
         .config/rofi/colors.rasi)
             [ -L "$target" ] || return 1
             dest=$(readlink "$target")
@@ -141,7 +137,6 @@ managed_theme_file() {
             [ "$dest" = hyprlock-colors-light.conf ] || [ "$dest" = hyprlock-colors-dark.conf ] ;;
         .config/qt6ct/qt6ct.conf|.config/qt6ct/qss/shellf.qss|\
         .config/qt6ct/colors/shellf-light.conf|.config/qt6ct/colors/shellf-dark.conf|\
-        .config/swaylock/config-light|.config/swaylock/config-dark|\
         .config/rofi/colors-light.rasi|.config/rofi/colors-dark.rasi|\
         .config/waybar/colors-light.css|.config/waybar/colors-dark.css|\
         .config/mango/colors-light.conf|.config/mango/colors-dark.conf|\
@@ -334,7 +329,7 @@ do_stow() {
         ' sh "$qt_cfg" "$qt_conf" || die "resolving paths in $qt_conf failed"
     fi
     local missing_tools=() pair bin pkgname
-    for pair in mango:mangowm hyprlock:hyprlock swaylock:swaylock swayidle:swayidle mako:mako \
+    for pair in mango:mangowm hyprlock:hyprlock swayidle:swayidle mako:mako \
                 lxqt-policykit-agent:lxqt-policykit pcmanfm-qt:pcmanfm-qt qt6ct:qt6ct awww-daemon:awww \
                 rofi:rofi cliphist:cliphist wl-paste:wl-clipboard waybar:waybar; do
         bin=${pair%%:*}; pkgname=${pair#*:}
@@ -534,12 +529,11 @@ do_units() {
 }
 
 # --dev: the configs call `shellf <subcommand>`; the shim is found only where ~/.local/bin is
-# on PATH. swayidle's unit sets it; hyprland.lua prepends it (and Hyprland imports PATH into
+# on PATH. hyprland.lua prepends it (and Hyprland imports PATH into
 # the user manager); environment.d/10-shellf.conf sets it for user services, and MangoWC's
 # config.conf prepends it on shellf binds and dbus-update-activation-environment.
 dev_path() {
     section "dev: ~/.local/bin on PATH where shellf is called"
-    inplace "swayidle: its unit sets PATH=%h/.local/bin:… (shellf lock)"
     inplace "Hyprland: hyprland.lua puts ~/.local/bin first (binds; imported into the user manager)"
     local pid; pid=$(pgrep -xo Hyprland || pgrep -xo mango)
     if [ -n "$pid" ] && tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -q "^PATH=.*$HOME/.local/bin"; then

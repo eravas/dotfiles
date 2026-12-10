@@ -24,7 +24,7 @@ depends=(
   lxqt-policykit                # Qt6 polkit agent (styled via qt6ct; shellf's own is off by default)
   mako                          # D-Bus-activated notification fallback only (not enabled at login)
   # login, idle, lock, screen
-  greetd cage swayidle hyprlock swaylock wlopm brightnessctl
+  greetd cage swayidle hyprlock wlopm brightnessctl
   # audio
   pipewire pipewire-alsa pipewire-pulse pipewire-audio wireplumber pavucontrol-qt playerctl
   # network, Bluetooth, power, storage

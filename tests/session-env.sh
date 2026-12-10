@@ -27,7 +27,7 @@ if [ -z "$hits" ]; then ok "XDG_SESSION_TYPE is never hard-coded (stow/, package
 else bad "XDG_SESSION_TYPE hard-coded: $hits"; fi
 # Stage 10e: the configs call `shellf <subcommand>` on PATH (the package's or the dev shim),
 # never a path inside a tree.
-hits=$(grep -rnE '/usr/share/shellf|shellf-live|scripts/lock-cmd|qs ipc' stow | grep -vE ':\s*(#|--)' )
+hits=$(grep -rnE '/usr/share/shellf|shellf-live|qs ipc' stow | grep -vE ':\s*(#|--)' )
 if [ -z "$hits" ]; then ok "the session configs call only \`shellf <subcommand>\`"; else bad "a session config names a path in the tree or qs directly: $hits"; fi
 
 # Externalized MangoWM session wiring: Qt6 platform theme, PATH, startup guards, unit conflicts,
