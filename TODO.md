@@ -1,6 +1,6 @@
 # TODO
 
-- [ ] **Notification history**
+- [x] **Notification history**
 - [ ] **Something when rofi launches an app.** rofi quits about 6 ms after Enter, so nothing can be drawn
       over it in time. Freezing it (`SIGSTOP` from `-on-entry-accepted`, `SIGCONT` once the overlay is up)
       worked in a headless test: solid about 75 ms after Enter.
