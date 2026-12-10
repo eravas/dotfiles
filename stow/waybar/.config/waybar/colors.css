@@ -10,8 +10,8 @@
 @define-color ink_muted #65605B;
 @define-color accent #1F4BFF;
 @define-color accent_ink #F3F3F0;
-@define-color warning #FF5A1F;
-@define-color warning_ink #191715;
+@define-color warning #755900;
+@define-color warning_ink #F3F3F0;
 @define-color critical #CC0055;
 @define-color critical_ink #FFFFFF;
 @define-color focus #FF5A1F;

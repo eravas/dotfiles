@@ -1,4 +1,4 @@
--- Lean Neovim setup: Grimoire 19-token palette (synced with shellf tokens.json), line numbers,
+-- Lean Neovim setup: Grimoire 21-token palette (synced with shellf tokens.json), line numbers,
 -- buffer tabs, 6-mode status bar, live keybind cheatsheet, fuzzy finder, alt-filled file tree,
 -- hex colorizer, LSP/DAP, Obsidian Markdown, and treesitter via lazy.nvim.
 
@@ -30,7 +30,7 @@ o.timeoutlen = 300
 o.fillchars = { eob = "·", vert = "│", horiz = "─", fold = "·" }
 
 -- ---------------------------------------------------------------------------
--- Grimoire 19-token palette loader (reads shellf presentation/ui/tokens.json)
+-- Grimoire 21-token palette loader (reads shellf presentation/ui/tokens.json)
 -- ---------------------------------------------------------------------------
 -- BEGIN shellf colours (sync-themes.sh)
 local FALLBACK_SCHEMES = {
@@ -52,6 +52,8 @@ local FALLBACK_SCHEMES = {
     critical = "#CC0055",
     criticalInk = "#FFFFFF",
     ok = "#2D7A43",
+    warn = "#755900",
+    notice = "#2256BB",
     magic = "#6D35B8",
     info = "#2B8A78",
     transparent = "#00000000",
@@ -74,6 +76,8 @@ local FALLBACK_SCHEMES = {
     critical = "#FF1E7A",
     criticalInk = "#FFFFFF",
     ok = "#7ED48E",
+    warn = "#E1B850",
+    notice = "#5C94FF",
     magic = "#C074FF",
     info = "#4CC9B0",
     transparent = "#00000000",
@@ -120,11 +124,11 @@ local function build_lualine_theme(c)
   local base_c = { bg = c.surface, fg = c.inkMuted }
   return {
     normal   = { a = { bg = c.well, fg = c.wellInk, gui = "bold" },     b = base_b, c = base_c },
-    insert   = { a = { bg = c.ok, fg = c.accentInk, gui = "bold" },     b = base_b, c = base_c },
-    visual   = { a = { bg = c.magic, fg = c.wellInk, gui = "bold" },    b = base_b, c = base_c },
+    insert   = { a = { bg = c.ok, fg = c.surface, gui = "bold" },     b = base_b, c = base_c },
+    visual   = { a = { bg = c.magic, fg = c.surface, gui = "bold" },    b = base_b, c = base_c },
     command  = { a = { bg = c.accent, fg = c.accentInk, gui = "bold" }, b = base_b, c = base_c },
     replace  = { a = { bg = c.critical, fg = c.criticalInk, gui = "bold" }, b = base_b, c = base_c },
-    terminal = { a = { bg = c.info, fg = c.accentInk, gui = "bold" },   b = base_b, c = base_c },
+    terminal = { a = { bg = c.info, fg = c.surface, gui = "bold" },   b = base_b, c = base_c },
     inactive = {
       a = { bg = c.recess, fg = c.inkGhost },
       b = { bg = c.recess, fg = c.inkGhost },
@@ -166,10 +170,10 @@ local function apply_grimoire(scheme)
   hl("PmenuSel", { fg = c.wellInk, bg = c.well, bold = true })
   hl("PmenuSbar", { bg = c.recess })
   hl("PmenuThumb", { bg = c.frame })
-  hl("Directory", { fg = c.info, bold = true })
+  hl("Directory", { fg = c.notice, bold = true })
   hl("Title", { fg = c.accent, bold = true })
   hl("ErrorMsg", { fg = c.critical, bold = true })
-  hl("WarningMsg", { fg = c.accent, bold = true })
+  hl("WarningMsg", { fg = c.warn, bold = true })
 
   -- Syntax & Treesitter (hue-faithful semantic mapping)
   hl("Comment", { fg = c.inkMuted, italic = true })
@@ -205,11 +209,11 @@ local function apply_grimoire(scheme)
 
   -- Diagnostics & GitSigns (standard ┃ bars, semantic hues)
   hl("DiagnosticError", { fg = c.critical })
-  hl("DiagnosticWarn", { fg = c.accent })
-  hl("DiagnosticInfo", { fg = c.info })
+  hl("DiagnosticWarn", { fg = c.warn })
+  hl("DiagnosticInfo", { fg = c.notice })
   hl("DiagnosticHint", { fg = c.inkMuted })
   hl("GitSignsAdd", { fg = c.ok, bg = c.ground })
-  hl("GitSignsChange", { fg = c.accent, bg = c.ground })
+  hl("GitSignsChange", { fg = c.warn, bg = c.ground })
   hl("GitSignsDelete", { fg = c.critical, bg = c.ground })
 
   -- NvimTree (<leader>e): hyper-accent `alt` fill with `altInk` foreground
@@ -357,7 +361,7 @@ require("lazy").setup({
           separator_selected = { fg = c.line, bg = c.well },
           close_button = { fg = c.inkGhost, bg = c.recess },
           close_button_selected = { fg = c.wellInk, bg = c.well },
-          modified = { fg = c.accent, bg = c.recess },
+          modified = { fg = c.warn, bg = c.recess },
           modified_selected = { fg = c.accent, bg = c.well },
         },
       } end
@@ -742,7 +746,7 @@ require("lazy").setup({
         dashboard.button("c", "✦  Edit init.lua", "<cmd>e $MYVIMRC<CR>"),
         dashboard.button("q", "✦  Quit", "<cmd>qa<CR>"),
       }
-      dashboard.section.footer.val = "00 · GRIMOIRE · 19 TOKENS"
+      dashboard.section.footer.val = "00 · GRIMOIRE · 21 TOKENS"
       dashboard.section.footer.opts.hl = "AlphaFooter"
 
       alpha.setup(dashboard.opts)

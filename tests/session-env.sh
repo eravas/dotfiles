@@ -154,5 +154,17 @@ else
     bad "system/system.md missing greetd/cage configuration or test checklist"
 fi
 
+# install.sh's dry runs change nothing, so they are run for real: every mode reaches its summary, and
+# nothing in it is a name that doesn't exist (bash -n can't tell).
+for mode in "" --remove --dev "--dev --remove"; do
+    # shellcheck disable=SC2086  # one or two options, split on purpose
+    out=$(timeout 60 ./install.sh $mode 2>&1 </dev/null); rc=$?
+    if [ $rc = 0 ] && printf '%s\n' "$out" | grep -q '^== summary' && ! printf '%s\n' "$out" | grep -qE 'command not found|install\.sh: line [0-9]+:'; then
+        ok "install.sh $mode (dry run) runs to its end"
+    else
+        bad "install.sh $mode (dry run): exit $rc: $(printf '%s\n' "$out" | grep -E 'install\.sh: line|^error' | head -n 2)"
+    fi
+done
+
 printf '%s checks, %s\n' "$n" "$([ $fail = 0 ] && echo pass || echo FAIL)"
 exit $fail
