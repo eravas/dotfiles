@@ -8,7 +8,7 @@
   },
   "appearance": {
     "palette": "wallpaper",          // colours from the wallpaper; "tokens" = the design's own
-    "harmony": "split-comp"          // workspaces' colour: or complementary, triadic, analogous
+    "harmony": "wallpaper-pair"      // the picture's two main colours; or equilateral, monochrome
     // "motion": "reduced"           // full, reduced or none
   },
   "wallpaper": {

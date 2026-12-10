@@ -56,10 +56,16 @@ button in the workspaces panel, and wallpapers are in the Codex under Illuminati
 With `"palette": "wallpaper"` under `appearance`, 21 colours are made again whenever the wallpaper
 changes, for the bar, terminal, launcher, lock screen, greeter, Qt apps and window borders.
 
-The accent is the picture's most prominent colour and the backgrounds take a trace of its mood. What
-means something keeps its meaning: errors are red, "ok" is green, warnings are amber. Text is made
-readable on any wallpaper. `"harmony"` next to it says how the second colour (workspaces) follows the
-accent: `split-comp`, `complementary`, `triadic` or `analogous`.
+The accent is the picture's most striking colour, even a small one, and the backgrounds take a trace of its mood. What
+means something keeps its meaning: errors are red (or
+orange or crimson, if the accent is already red), "ok" is green, warnings are amber. Text is made
+readable on any wallpaper. `"harmony"` next to it decides the second colour (workspaces):
+
+| | |
+|---|---|
+| `wallpaper-pair` | the picture's own second colour; if it has none, as below |
+| `equilateral` | a third of the colour wheel from the accent |
+| `monochrome` | black and white taken from the picture; only errors, warnings and the like have colour. A grey picture gets this by itself |
 
 ```sh
 shellf palette                      # make them again from the current wallpaper
