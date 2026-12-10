@@ -3,8 +3,9 @@
 # also fires shellf's one-shot flash overlay (`shellf ipc call shellf invokeFlashAt`), which
 # never blocks or fails the launch.
 #   invoke.sh [rofi args]   default: -show combi (apps + files, as SUPER+SPACE always was)
-# Rofi substitutes {cmd} and splits it into arguments itself, so the command reaches the
-# --run branch below as "$@" with its quoting intact (no nested sh -c string).
+# Rofi launches the entry itself and runs the --flash branch below through its
+# on-entry-accepted hook. (-run-command can't carry it: rofi 2.1 starts desktop entries
+# through GIO and never calls it for them.)
 #
 # The flash covers Rofi's box as it was at that moment. Rofi draws in a full-screen surface and
 # is only as tall as its matches, so nothing outside knows the box; its debug log names it on
@@ -28,18 +29,16 @@ flash() {
     timeout 1 shellf ipc call shellf invokeFlash
 }
 
-if [ "${1:-}" = "--run" ]; then
-    dir=$2
-    shift 2
+if [ "${1:-}" = "--flash" ]; then
     unset G_MESSAGES_DEBUG
-    (flash "$dir" >/dev/null 2>&1 &)
-    exec "$@"
+    flash "$2" >/dev/null 2>&1
+    exit 0
 fi
 
 [ $# -eq 0 ] && set -- -show combi
 dir=$(box_dir) && mkfifo "$dir/log" 2>/dev/null || dir=""
 if [ -z "$dir" ]; then
-    exec rofi "$@" -run-command "$0 --run - {cmd}"
+    exec rofi "$@" -on-entry-accepted "$0 --flash -"
 fi
 # Ends when Rofi does (end of file), then leaves the box a moment for flash() to read.
 (
@@ -52,4 +51,4 @@ fi
     sleep 2
     rm -rf -- "${dir:?}"
 ) >/dev/null 2>&1 &
-G_MESSAGES_DEBUG=View exec rofi "$@" -log "$dir/log" -run-command "$0 --run $dir {cmd}"
+G_MESSAGES_DEBUG=View exec rofi "$@" -log "$dir/log" -on-entry-accepted "$0 --flash $dir"

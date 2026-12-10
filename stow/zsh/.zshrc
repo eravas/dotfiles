@@ -1,4 +1,8 @@
 # Lean interactive Zsh config (Arch Linux)
+# ~/.local/bin first, whatever started this shell
+typeset -U path
+path=("$HOME/.local/bin" $path)
+
 export EDITOR="nvim"
 export VISUAL="nvim"
 
