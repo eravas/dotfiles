@@ -54,8 +54,10 @@ MangoWC needs `~/.local/bin` on the login PATH: put the export in `~/.bash_profi
 - `keybinds.toml` + `tools/build_keybinds.py`: one source for both compositors' binds
   (writes `stow/hypr/.config/hypr/keybinds.lua` and `stow/mango/.config/mango/keybinds.conf`;
   never edit those by hand).
-- `sync-themes.sh`: regenerates the colour files in `stow/` (qt6ct, rofi, waybar, mango,
-  hypr, hyprlock) from `shellf/presentation/ui/tokens.json`; `--check` compares.
+- `sync-themes.sh`: **colours are edited in one file, `shellf/presentation/ui/tokens.json`**; this
+  writes every copy from it (shellf's fallback; qt6ct, rofi, waybar, mango, hypr and hyprlock
+  files; the marked parts of `foot.ini`, Neovim's `init.lua` and `hyprlock.conf`). `--check`
+  compares. Then `./install.sh --apply` builds shellf with them.
 - `tests/session-env.sh`: the session's static checks.
 
 ## Theme
