@@ -23,6 +23,7 @@ mainbox {
 }
 
 headerbar {
+    expand: false;
     orientation: horizontal;
     background-color: @surface;
     background-image: @header-dots;

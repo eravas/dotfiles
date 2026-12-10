@@ -109,6 +109,8 @@ end
 
 -- Set by the lualine spec below; apply_grimoire() re-runs it on a scheme change.
 local grimoire_lualine_opts = nil
+-- Likewise for bufferline, which keeps the colours it was set up with.
+local grimoire_bufferline_opts = nil
 
 local function apply_grimoire(scheme)
   local c = load_grimoire_palette(scheme or vim.o.background)
@@ -245,6 +247,10 @@ local function apply_grimoire(scheme)
   if ok_ll and grimoire_lualine_opts then
     lualine.setup(grimoire_lualine_opts(c))
   end
+  local ok_bl, bufferline = pcall(require, "bufferline")
+  if ok_bl and grimoire_bufferline_opts then
+    bufferline.setup(grimoire_bufferline_opts(c))
+  end
   return c
 end
 
@@ -297,10 +303,10 @@ require("lazy").setup({
     version = "*",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
-      local c = load_grimoire_palette(vim.o.background)
-      require("bufferline").setup({
+      grimoire_bufferline_opts = function(c) return {
         options = {
           mode = "buffers",
+          themable = false, -- true would keep the old colours when setup re-runs on a scheme change
           diagnostics = "nvim_lsp",
           show_buffer_close_icons = true,
           show_close_icon = false,
@@ -328,7 +334,8 @@ require("lazy").setup({
           modified = { fg = c.accent, bg = c.recess },
           modified_selected = { fg = c.accent, bg = c.well },
         },
-      })
+      } end
+      require("bufferline").setup(grimoire_bufferline_opts(load_grimoire_palette(vim.o.background)))
     end,
   },
 
