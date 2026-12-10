@@ -17,7 +17,7 @@ locks, authenticates, launches and shows a bar:
 | Files, removable drives, LUKS | pcmanfm-qt + gvfs/udisks2 | unchanged |
 | Notifications | shellf; mako only by D-Bus activation | mako takes the name |
 | Bar | shellf | waybar (started by shellf.service's `OnFailure=`, stops when shellf is back) |
-| Terminal, editor | foot (server) / kitty, Neovim | unchanged |
+| Terminal, editor | foot (server; kitty, optional, as a fallback), Neovim | unchanged |
 
 ## Install
 ```sh
@@ -72,7 +72,7 @@ palette built in. `<leader>ut` toggles Neovim's scheme.
 ## Keybinds (both compositors)
 | Bind | Action |
 |---|---|
-| `SUPER+SPACE` | rofi Invoke (apps + files); `SUPER+R` kitty |
+| `SUPER+SPACE` | rofi Invoke (apps + files); `SUPER+R` kitty (fallback terminal) |
 | `SUPER+Q` / `SUPER+E` / `SUPER+SHIFT+E` | foot / yazi / pcmanfm-qt |
 | `SUPER+,` / `SUPER+/` | shellf Codex / cheat sheet |
 | `SUPER+N` / `SUPER+B` / `SUPER+SHIFT+B` | notifications / focus bar / compact bar |

@@ -73,14 +73,14 @@
     "format-ethernet": "ETH",
     "format-disconnected": "OFF",
     "tooltip-format": "{ifname}: {essid} ({ipaddr})",
-    "on-click": "kitty -e nmtui"
+    "on-click": "foot nmtui"
   },
   "bluetooth": {
     "format": "BT",
     "format-connected": "BT\n{num_connections}",
     "format-off": "BT\nOFF",
     "tooltip-format": "{controller_alias}\n{device_enumerate}",
-    "on-click": "kitty -e bluetoothctl"
+    "on-click": "foot bluetoothctl"
   },
   "custom/power": {
     "format": "PWR",
