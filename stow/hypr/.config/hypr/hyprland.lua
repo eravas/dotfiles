@@ -244,7 +244,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,     -- Disable Hyprland's default mascot wallpapers (awww handles wallpaper)
         disable_hyprland_logo   = true,  -- Disable Hyprland logo background
-        allow_session_lock_restore = true, -- If the shell dies while locked, swaylock can take over the lock from a TTY
+        allow_session_lock_restore = true, -- If hyprlock dies while locked, a new one can take over the lock from a TTY
     },
 })
 

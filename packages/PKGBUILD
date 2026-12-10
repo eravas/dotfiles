@@ -19,12 +19,12 @@ depends=(
   xdg-desktop-portal-gtk        # org.freedesktop.impl.portal.Settings only (color-scheme; FileChooser/Access stay lxqt)
   gsettings-desktop-schemas     # org.gnome.desktop.interface color-scheme schema read by ThemeModel & gtk portal
   awww                          # the wallpaper (awww.service; shellf's switcher picks the image)
-  ffmpeg                        # pre-renders blurred wallpaper copy for swaylock
+  ffmpeg                        # pre-renders blurred wallpaper copy for hyprlock
   mangowm xdg-desktop-portal-wlr  # MangoWC (AUR/repo) and its screencast/screenshot portal
   lxqt-policykit                # Qt6 polkit agent (styled via qt6ct; shellf's own is off by default)
   mako                          # D-Bus-activated notification fallback only (not enabled at login)
   # login, idle, lock, screen
-  greetd cage swayidle swaylock wlopm brightnessctl
+  greetd cage swayidle hyprlock swaylock wlopm brightnessctl
   # audio
   pipewire pipewire-alsa pipewire-pulse pipewire-audio wireplumber pavucontrol-qt playerctl
   # network, Bluetooth, power, storage

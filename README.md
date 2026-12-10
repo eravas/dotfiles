@@ -12,7 +12,7 @@ locks, authenticates, launches and shows a bar:
 | Job | Program | When shellf is down |
 |---|---|---|
 | Launcher, clipboard picker | rofi (`stow/rofi/invoke.sh`), cliphist | unchanged; the invoke flash is skipped |
-| Idle, lock | swayidle → `shellf lock`, else swaylock (`stow/swaylock/lock.sh`) | swaylock locks |
+| Idle, lock | swayidle → hyprlock (`stow/hypr/hyprlock.conf`) | unchanged |
 | Polkit agent | lxqt-policykit (shellf's own is off) | unchanged |
 | Files, removable drives, LUKS | pcmanfm-qt + gvfs/udisks2 | unchanged |
 | Notifications | shellf; mako only by D-Bus activation | mako takes the name |
@@ -55,7 +55,7 @@ MangoWC needs `~/.local/bin` on the login PATH: put the export in `~/.bash_profi
   (writes `stow/hypr/.config/hypr/keybinds.lua` and `stow/mango/.config/mango/keybinds.conf`;
   never edit those by hand).
 - `sync-themes.sh`: regenerates the colour files in `stow/` (qt6ct, swaylock, rofi, waybar,
-  mango, hypr) from `shellf/presentation/ui/tokens.json`; `--check` compares.
+  mango, hypr, hyprlock) from `shellf/presentation/ui/tokens.json`; `--check` compares.
 - `tests/session-env.sh`: the session's static checks.
 
 ## Theme

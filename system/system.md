@@ -49,9 +49,8 @@ Notes:
 - Not part of the desktop, though enabled on the development machine: `systemd-timesyncd`
   (clock sync, a base-system choice).
 - **Optional lock-on-suspend margin:** `systemd-logind` delays sleep for `before-sleep`
-  locks up to `InhibitDelayMaxSec` (default `5` s). `swaylock` locks immediately well inside
-  5 s and `scripts/lock-cmd` bounds `shellf lock` confirmation to `2000` ms, so the default
-  is sufficient. On slow HDDs or if you need extra margin, add a drop-in at
+  locks up to `InhibitDelayMaxSec` (default `5` s). swayidle's `before-sleep` starts hyprlock
+  and waits for the compositor to confirm the lock, at most 4 s, so the default is sufficient. On slow HDDs or if you need extra margin, add a drop-in at
   `/etc/systemd/logind.conf.d/10-shellf-sleep-delay.conf`:
   ```ini
   [Login]
