@@ -74,6 +74,15 @@ shellf palette --show ~/pic.jpg     # only look at what it would give
 shellf tokens                       # which file is in use
 ```
 
+**A theme of your own for one wallpaper.** Put `<name>-tokens.json` next to `<name>.jpg` in
+`~/.config/wallpapers` and its colours are used as they are, whenever that picture is up:
+
+```sh
+shellf palette --save ~/.config/wallpapers/forest.jpg   # writes forest-tokens.json to start from
+```
+
+Edit it and the desktop follows. Delete it and the colours come from the picture again.
+
 `"palette": "tokens"` goes back to the design's own colours. How it works, what each colour is for
 and how to make a wallpaper's colours the design's own: [shellf/docs/palette.md](../shellf/docs/palette.md).
 
