@@ -40,7 +40,7 @@ What is on the bar is one list:
   "edge": "top",
   "tiles": [
     "clock", "workspaces", "windows",
-    "decor",                                              // a spacer: takes the free room
+    "decor",                                              // takes the free room, shows the year
     { "type": "system", "items": ["battery", "volume"] }, // a group with just these rows
     "network", "power"
   ]
