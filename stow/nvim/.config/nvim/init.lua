@@ -119,6 +119,8 @@ local function load_grimoire_palette(scheme)
   return vim.deepcopy(FALLBACK_SCHEMES[mode])
 end
 
+-- A colour per mode, only from those whose hue means something and so stays apart on any wallpaper.
+-- Not accent or alt: they are the picture's, and a green picture makes accent the green of insert.
 local function build_lualine_theme(c)
   local base_b = { bg = c.recess, fg = c.ink }
   local base_c = { bg = c.surface, fg = c.inkMuted }
@@ -126,9 +128,9 @@ local function build_lualine_theme(c)
     normal   = { a = { bg = c.well, fg = c.wellInk, gui = "bold" },     b = base_b, c = base_c },
     insert   = { a = { bg = c.ok, fg = c.surface, gui = "bold" },     b = base_b, c = base_c },
     visual   = { a = { bg = c.magic, fg = c.surface, gui = "bold" },    b = base_b, c = base_c },
-    command  = { a = { bg = c.accent, fg = c.accentInk, gui = "bold" }, b = base_b, c = base_c },
+    command  = { a = { bg = c.warn, fg = c.surface, gui = "bold" }, b = base_b, c = base_c },
     replace  = { a = { bg = c.critical, fg = c.criticalInk, gui = "bold" }, b = base_b, c = base_c },
-    terminal = { a = { bg = c.info, fg = c.surface, gui = "bold" },   b = base_b, c = base_c },
+    terminal = { a = { bg = c.notice, fg = c.surface, gui = "bold" },   b = base_b, c = base_c },
     inactive = {
       a = { bg = c.recess, fg = c.inkGhost },
       b = { bg = c.recess, fg = c.inkGhost },
