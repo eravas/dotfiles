@@ -8,7 +8,7 @@ without is an ordinary program that doesn't know the bar exists:
 | Job | Done by | If the bar is down |
 |---|---|---|
 | windows | MangoWC or Hyprland | – |
-| launch, clipboard | rofi, cliphist | same, without the flash |
+| launch, clipboard | rofi, cliphist | same |
 | lock, sleep | swayidle and hyprlock | same |
 | passwords for admin tasks | lxqt-policykit | same |
 | files, USB drives | pcmanfm-qt, udisks2 | same |
