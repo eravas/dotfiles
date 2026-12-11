@@ -142,7 +142,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 3,
+        rounding       = 6,   -- shellf's tiles: radius.plate in its tokens.json
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
