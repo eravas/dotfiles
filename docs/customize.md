@@ -8,6 +8,7 @@ same thing. Commit what you want to keep.
 | To change | Edit | Takes effect |
 |---|---|---|
 | the bar: edge, what is on it, how it behaves | `stow/shellf/.config/shellf/config.json` | on save |
+| the bar's edge, without a file | Codex → Binding | at once, remembered until `bar.edge` is edited |
 | colours, from the wallpaper | pick a wallpaper: Codex → Illumination | at once |
 | colours, sizes, fonts, motion by hand | `shellf/presentation/ui/tokens.json` | see [below](#colours-sizes-and-type-by-hand) |
 | light or dark | the sun/moon on the bar, or the Codex | at once, remembered |
