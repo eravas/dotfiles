@@ -19,26 +19,28 @@ depends=(
   xdg-desktop-portal-gtk        # org.freedesktop.impl.portal.Settings only (color-scheme; FileChooser/Access stay lxqt)
   gsettings-desktop-schemas     # org.gnome.desktop.interface color-scheme schema read by ThemeModel & gtk portal
   awww                          # the wallpaper (awww.service; shellf's switcher picks the image)
-  ffmpeg                        # pre-renders blurred wallpaper copy for swaylock
+  ffmpeg                        # reads the wallpaper: its colours, and the blurred copy behind hyprlock
+  nodejs                        # makes the colours from the wallpaper (shellf's gen-wallpaper-tokens.mjs)
   mangowm xdg-desktop-portal-wlr  # MangoWC (AUR/repo) and its screencast/screenshot portal
   lxqt-policykit                # Qt6 polkit agent (styled via qt6ct; shellf's own is off by default)
   mako                          # D-Bus-activated notification fallback only (not enabled at login)
   # login, idle, lock, screen
-  greetd cage swayidle swaylock wlopm brightnessctl
+  greetd cage swayidle hyprlock wlopm brightnessctl
   # audio
   pipewire pipewire-alsa pipewire-pulse pipewire-audio wireplumber pavucontrol-qt playerctl
   # network, Bluetooth, power, storage
   networkmanager bluez bluez-utils upower power-profiles-daemon udisks2 gvfs glib2 polkit xdg-utils
   # programs the compositor configs bind (terminal, launcher, clipboard, file manager, screenshots) & Qt6 theming
-  foot kitty yazi zsh zsh-autosuggestions zsh-syntax-highlighting neovim ripgrep fd fzf
+  foot yazi zsh zsh-autosuggestions zsh-syntax-highlighting neovim ripgrep fd fzf
   rofi cliphist wl-clipboard pcmanfm-qt qt6ct grim slurp flameshot
   waybar                        # crash-fallback bar only (started via shellf.service OnFailure=, never enabled at login)
-  # fonts (kitty, the fontconfig fallback) and icons
+  # fonts (foot, the fontconfig fallback) and icons
   ttf-jetbrains-mono noto-fonts papirus-icon-theme adwaita-icon-theme
   # install.sh links the configs with it
   stow
 )
 optdepends=(
+  'kitty: the fallback terminal on SUPER+R (foot is the terminal)'
   'mangowm-git: MangoWC from git (AUR; provides mangowm)'
 )
 makedepends=(git)

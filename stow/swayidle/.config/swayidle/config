@@ -1,4 +1,9 @@
+# swayidle (started by ~/.config/systemd/user/swayidle.service, swayidle -w): seconds, and one
+# single-quoted sh command per line. hyprlock is the only lock: SUPER+L, the power menu and the
+# timeout below all go through logind (loginctl lock-session), which runs the `lock` line.
+# Never start a second hyprlock: it is refused, and PAM counts it as a failed login.
 timeout 300 'loginctl lock-session'
 timeout 600 'systemctl suspend'
-lock 'shellf lock || ~/.config/swaylock/lock.sh'
-before-sleep 'shellf lock || ~/.config/swaylock/lock.sh'
+lock 'pidof hyprlock >/dev/null || { : > "$XDG_RUNTIME_DIR/hyprlock.log"; hyprlock > "$XDG_RUNTIME_DIR/hyprlock.log" 2>&1 & }'
+# Sleep is held until the compositor confirms the lock (hyprlock logs onLockLocked), at most 4 s.
+before-sleep 'L=$XDG_RUNTIME_DIR/hyprlock.log; pidof hyprlock >/dev/null || { : > "$L"; hyprlock > "$L" 2>&1 & }; i=0; until grep -q onLockLocked "$L" || [ $i -ge 80 ]; do i=$((i+1)); sleep 0.05; done'

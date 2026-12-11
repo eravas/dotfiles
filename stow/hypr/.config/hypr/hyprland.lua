@@ -44,7 +44,7 @@ end
 ---------------------
 
 -- Set programs that you use
-local terminal    = "kitty"
+local terminal    = "foot"
 local fileManager = "footclient yazi"
 local menu = "rofi -show drun"
 
@@ -118,7 +118,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 local _xdg_cfg = os.getenv("XDG_CONFIG_HOME")
 if not _xdg_cfg or _xdg_cfg == "" then _xdg_cfg = (os.getenv("HOME") or "") .. "/.config" end
 local _ok_col, _shellf_colors = pcall(dofile, _xdg_cfg .. "/hypr/colors.lua")
-local _active_border = (_ok_col and type(_shellf_colors) == "table" and _shellf_colors.active_border) or "rgba(ff5a1fff)"
+local _col = _ok_col and type(_shellf_colors) == "table" and _shellf_colors or {} -- without it: Hyprland's defaults
 
 hl.config({
     general = {
@@ -128,8 +128,8 @@ hl.config({
         border_size = 0,
 
         col = {
-            active_border   = _active_border,
-            inactive_border = "rgba(595959aa)",
+            active_border   = _col.active_border,
+            inactive_border = _col.inactive_border,
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -142,7 +142,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 3,
+        rounding       = 6,   -- shellf's tiles: radius.plate in its tokens.json
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -244,7 +244,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,     -- Disable Hyprland's default mascot wallpapers (awww handles wallpaper)
         disable_hyprland_logo   = true,  -- Disable Hyprland logo background
-        allow_session_lock_restore = true, -- If the shell dies while locked, swaylock can take over the lock from a TTY
+        allow_session_lock_restore = true, -- If hyprlock dies while locked, a new one can take over the lock from a TTY
     },
 })
 

@@ -8,5 +8,5 @@ ttf-cormorant            unused (brut uses IBM Plex + vendored Germania One)
 ttf-junicode             unused (brut uses IBM Plex + vendored Germania One)
 wl-clipboard             a Wayland clipboard tool; nothing in the session calls it
 qt6-shadertools          not needed at runtime by shellf (MultiEffect's shaders ship in qt6-declarative; inference); maybe for a future skin
-sway                     the headless test compositor (docs/validation.md); also a possible session
+sway                     the headless test compositor; also a possible session
 intel-media-driver       VA-API for this machine's Intel GPU: hardware, not desktop

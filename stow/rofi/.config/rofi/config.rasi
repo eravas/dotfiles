@@ -1,14 +1,15 @@
 configuration {
-    modes: "combi,drun,recursivebrowser,run";
+    modes: "combi,drun,run,recursivebrowser";
     combi-modes: "drun,recursivebrowser";
-    combi-display-format: "{mode} {text}";
-    display-combi: "RUN";
-    display-drun: "APP";
-    display-recursivebrowser: "FILE";
-    display-run: "CMD";
+    combi-display-format: "{mode}  {text}";
+    display-combi: "I · ALL";
+    display-drun: "I · DRUN";
+    display-run: "II · RUN";
+    display-recursivebrowser: "III · FILE";
+    display-window: "IV · WIN";
     show-icons: true;
     icon-theme: "Adwaita";
-    terminal: "kitty";
+    terminal: "footclient";
     drun-display-format: "{name}";
     wayland-layer: "overlay";
     matching: "fuzzy";

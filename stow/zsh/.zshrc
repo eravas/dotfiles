@@ -1,8 +1,15 @@
 # Lean interactive Zsh config (Arch Linux)
+# ~/.local/bin first, whatever started this shell
+typeset -U path
+path=("$HOME/.local/bin" $path)
+
 export EDITOR="nvim"
 export VISUAL="nvim"
 
 export CMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+# foot reads its config once, so a window opened after the palette changed prints the colours itself
+[[ $TERM == foot* && -s ~/.config/foot/sequences ]] && printf '%s' "$(<~/.config/foot/sequences)"
 
 # History
 mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
